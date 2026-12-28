@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0
 #ifndef P2PREMOTE_BRIDGE_H
 #define P2PREMOTE_BRIDGE_H
-#include "../../../tailrtc/include/tailrtc.h"
+#include "../../../shared/tailrtc.h"
 void p2p_cb_connected(tailrtc_config_t *c);
 void p2p_cb_disconnected(tailrtc_config_t *c);
 void p2p_cb_keyframe(tailrtc_config_t *c);

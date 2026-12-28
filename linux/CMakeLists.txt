@@ -18,21 +18,17 @@ if((CMAKE_C_COMPILER_ID STREQUAL "GNU" AND CMAKE_C_COMPILER_VERSION VERSION_GREA
 endif()
 check_linker_flag(C "-Wl,-z,pack-relative-relocs" TR_HAVE_LD_PACK_REL)
 
-# Reuse shared pure-C11 TailRTC with system OpenSSL 3
+# p2pRemote uses only the Pion implementation of the inherited native ABI.
 set(P2PREMOTE_PION_LIBRARY "" CACHE FILEPATH "Pion TailRTC ABI shared library")
-if(P2PREMOTE_PION_LIBRARY)
-  add_library(tailrtc SHARED IMPORTED)
-  set_target_properties(tailrtc PROPERTIES
-    IMPORTED_LOCATION "${P2PREMOTE_PION_LIBRARY}"
-    IMPORTED_NO_SONAME TRUE
-    INTERFACE_INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/../tailrtc/include"
-  )
-else()
-  set(TAILRTC_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-  set(TAILRTC_CRYPTO_BACKEND "openssl" CACHE STRING "" FORCE)
-  set(TAILRTC_DTLS_SERVER_ONLY ON CACHE BOOL "" FORCE)
-  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../tailrtc" "${CMAKE_CURRENT_BINARY_DIR}/tailrtc")
+if(NOT P2PREMOTE_PION_LIBRARY OR NOT EXISTS "${P2PREMOTE_PION_LIBRARY}")
+  message(FATAL_ERROR "Build p2pRemote from the repository root with scripts/build-p2premote.sh")
 endif()
+add_library(tailrtc SHARED IMPORTED)
+set_target_properties(tailrtc PROPERTIES
+  IMPORTED_LOCATION "${P2PREMOTE_PION_LIBRARY}"
+  IMPORTED_NO_SONAME TRUE
+  INTERFACE_INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/../shared"
+)
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client)
@@ -236,10 +232,8 @@ set(TR_LINUX_SOURCES
 )
 
 add_executable(tailremote ${TR_LINUX_SOURCES})
-if(P2PREMOTE_PION_LIBRARY)
-  set_target_properties(tailremote PROPERTIES OUTPUT_NAME p2premote-native BUILD_WITH_INSTALL_RPATH TRUE INSTALL_RPATH "$ORIGIN")
-  target_compile_definitions(tailremote PRIVATE P2PREMOTE_PION=1)
-endif()
+set_target_properties(tailremote PROPERTIES OUTPUT_NAME p2premote-native BUILD_WITH_INSTALL_RPATH TRUE INSTALL_RPATH "$ORIGIN")
+target_compile_definitions(tailremote PRIVATE P2PREMOTE_PION=1)
 target_include_directories(tailremote PRIVATE
   ${DRM_INCLUDE_DIRS}
   "${CMAKE_CURRENT_SOURCE_DIR}/include"
@@ -358,9 +352,6 @@ if(BUILD_TESTING)
     $<$<C_COMPILER_ID:GNU>:-Wno-format-truncation>
   )
   target_link_libraries(test_update_check PRIVATE pthread m)
-  if(NOT P2PREMOTE_PION_LIBRARY)
-    add_test(NAME test_update_check COMMAND test_update_check $<TARGET_FILE:tailremote>)
-  endif()
 
   add_executable(test_wol
     tests/test_wol.c
@@ -407,7 +398,7 @@ if(BUILD_TESTING)
   target_include_directories(test_direct_token_persistence PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../tailrtc/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../shared"
   )
   target_compile_definitions(test_direct_token_persistence PRIVATE
     TAILREMOTE_VERSION="${TAILREMOTE_VERSION}"
@@ -435,12 +426,8 @@ if(BUILD_TESTING)
     $<$<C_COMPILER_ID:GNU>:-Wno-format-truncation>
   )
   target_link_libraries(test_cli_subcommands PRIVATE pthread)
-  if(P2PREMOTE_PION_LIBRARY)
-    add_test(NAME test_p2p_native_boundary COMMAND ${CMAKE_COMMAND}
-      -DNATIVE=$<TARGET_FILE:tailremote> -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/p2p_native_boundary.cmake")
-  else()
-    add_test(NAME test_cli_subcommands COMMAND test_cli_subcommands $<TARGET_FILE:tailremote>)
-  endif()
+  add_test(NAME test_p2p_native_boundary COMMAND ${CMAKE_COMMAND}
+    -DNATIVE=$<TARGET_FILE:tailremote> -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/p2p_native_boundary.cmake")
 
   add_executable(test_vaapi_hevc_geom
     tests/test_vaapi_hevc_geom.c
@@ -662,7 +649,7 @@ if(BUILD_TESTING)
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${TR_SHARED_DIR}"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../tailrtc/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../shared"
   )
   target_compile_definitions(test_peers_auth PRIVATE
     TAILREMOTE_VERSION="${TAILREMOTE_VERSION}"
@@ -701,7 +688,7 @@ if(BUILD_TESTING)
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${TR_SHARED_DIR}"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../tailrtc/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../shared"
   )
   target_compile_definitions(test_host_media_wire PRIVATE _GNU_SOURCE)
   target_compile_options(test_host_media_wire PRIVATE
@@ -722,7 +709,7 @@ if(BUILD_TESTING)
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${TR_SHARED_DIR}"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../tailrtc/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../shared"
   )
   target_compile_definitions(test_stylus_wire PRIVATE _GNU_SOURCE)
   target_compile_options(test_stylus_wire PRIVATE

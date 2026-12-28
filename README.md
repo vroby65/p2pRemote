@@ -57,7 +57,7 @@ Per esempio URL `turns:relay.example.org:443?transport=tcp`, secondo il provider
 - `linux/` — cattura del desktop, audio, input e codec nativi.
 - `desktop/` — dialogo GTK per condividere il link.
 - `web/` — viewer utilizzabile nel browser.
-- `shared/`, `tailrtc/` — codice condiviso e ABI nativa ereditata.
+- `shared/` — codice condiviso e ABI nativa ereditata.
 - `scripts/`, `tests/`, `docs/` — build, test e documentazione.
 
 ## Compilazione

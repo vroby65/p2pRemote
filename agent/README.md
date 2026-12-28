@@ -8,11 +8,11 @@ p2pRemote is an AGPL-3.0 derivative of TailRemoteX11/TailRemote. The Go↔Go pro
 - `internal/signal` implements only the Engine.IO 4 / Socket.IO 4 WebSocket subset needed by MiroTalk.
 - `internal/webauth` and `web/p2p/auth.js` use standard compact JWS EdDSA with pinned authorized Ed25519 keys. They sign full bootstrap SDP, including DTLS fingerprints, room, audience, freshness and nonce bindings.
 - `internal/browserhost` verifies authorization before creating Pion connections, serves bounded streaming HTTP-over-DataChannel to the private loopback companion, keeps sessions alive and tears down media on revocation/loss.
-- `internal/native` owns Pion media/input and RTCP/GCC. `linux/src/` retains native capture, encoding, input, audio, clipboard and file handling. The bridge preserves the public `tailrtc/include/tailrtc.h` ABI.
+- `internal/native` owns Pion media/input and RTCP/GCC. `linux/src/` retains native capture, encoding, input, audio, clipboard and file handling. The bridge preserves the public `shared/tailrtc.h` ABI.
 - `web/p2p/loader.js` intercepts same-origin `/api/` requests; the viewer is static HTTPS. `web/p2p-sw.js` handles streaming browser downloads. Retain hosting subpaths and identity fragments across display changes.
 - `internal/identity`, `internal/peer` and commands `p2p-keygen`, `p2p-listen`, `p2p-send` retain the standalone Go↔Go mTLS prototype; this is not browser authentication.
 - `scripts/build-p2premote.sh` builds a native CGO package and executes CTest. `.github/workflows/desktop.yml` builds Linux AMD64/ARM64; `prototype.yml` also cross compiles the standalone prototype.
-- The inherited TailRTC implementation and ABI remain in `tailrtc/`. Unsupported macOS/Windows hosts, their packaging, old website and workflows are retained in Git history, not in the active tree. Do not re-enable the historical workflows.
+- The inherited TailRTC ABI header remains in `shared/tailrtc.h`; the old C transport is retained only in Git history. Unsupported macOS/Windows hosts, their packaging, old website and workflows are retained in Git history, not in the active tree. Do not re-enable the historical workflows.
 
 ## Invariants
 

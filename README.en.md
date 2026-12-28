@@ -57,7 +57,7 @@ For example, `turns:relay.example.org:443?transport=tcp`, according to your prov
 - `linux/` — native desktop capture, audio, input and codecs.
 - `desktop/` — GTK share-link dialog.
 - `web/` — browser viewer.
-- `shared/`, `tailrtc/` — shared code and inherited native ABI.
+- `shared/` — shared code and inherited native ABI.
 - `scripts/`, `tests/`, `docs/` — build, tests and documentation.
 
 ## Building

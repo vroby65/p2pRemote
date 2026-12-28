@@ -2,6 +2,7 @@
 
 ## Unreleased
 - Organize the active Linux/Pion host and browser viewer; remove unsupported legacy platforms, website and release automation from the working tree.
+- Retain only the native ABI header; require Pion instead of the obsolete fallback transport.
 - Rename the Go module directory from `poc/` to `host/`; preserve protocol identifiers and runtime behavior.
 
 ## 0.2.1-rc.1
