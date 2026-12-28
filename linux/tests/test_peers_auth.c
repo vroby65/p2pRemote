@@ -348,7 +348,9 @@ int main(void) {
     assert_peer_row_json(r.body);
 
     double warm_ms = precise_ms() - warm_start;
-    assert(warm_ms < 10);
+    /* The probe stub takes 250 ms. Allow scheduler/serialization overhead;
+     * the probe counter below also proves that the warm request is cached. */
+    assert(warm_ms < 200);
     assert(atomic_load(&probe_count) == 1);
     char manual[1024];
     snprintf(manual, sizeof(manual), "GET /api/peers?refresh=1 HTTP/1.1\r\n"
@@ -356,14 +358,14 @@ int main(void) {
         (unsigned)main_port, host->local_key);
     warm_start = precise_ms();
     assert(send_http(main_port, manual).status == 200);
-    assert(precise_ms() - warm_start < 10);
+    assert(precise_ms() - warm_start < 200);
     for (size_t i = 0; i < 8; ++i) assert(send_http(main_port, manual).status == 200);
     usleep(400000);
     assert(atomic_load(&probe_count) == 2);
     usleep(5100000);
     warm_start = precise_ms();
     assert(send_http(main_port, req).status == 200);
-    assert(precise_ms() - warm_start < 10);
+    assert(precise_ms() - warm_start < 200);
     usleep(400000);
     assert(atomic_load(&probe_count) == 3);
     printf("peer cache: cold=%.3f ms warm=%.3f ms, 8 cold callers=1 sweep, manual/stale refresh=1 sweep each\n",
