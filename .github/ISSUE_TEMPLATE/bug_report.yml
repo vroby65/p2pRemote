@@ -1,65 +1,24 @@
-name: Bug Report
-description: Report an X11, Linux, streaming, input, packaging, or website bug in TailRemoteX11
+name: Bug report
+description: Report a p2pRemote Linux host or browser viewer problem
 title: "[Bug]: "
 labels: ["bug"]
 body:
-  - type: markdown
-    attributes:
-      value: |
-        This is the **TailRemoteX11 fork** issue tracker. Report X11/Xorg/XRDP and fork package issues **here**, not in upstream TailRemote. Upstream is not responsible for this fork's builds or behavior.
-
-        Clear reproduction steps, minimal test cases, redacted diagnostics, and the exact version or commit are welcome. Do not include access tokens, cookies, private keys, or memory dumps.
-
-        **Security vulnerabilities:** report privately through this repository's Security Advisories, not as a public issue.
-  - type: dropdown
-    id: host_os
-    attributes:
-      label: Host OS / desktop
-      options:
-        - Debian / Ubuntu X11 (Xorg)
-        - Debian / Ubuntu XRDP
-        - Debian / Ubuntu Wayland
-        - Arch / Omarchy Wayland or X11
-        - Other Linux X11 (describe below)
-        - macOS (upstream host)
-        - Windows (upstream host)
-        - Web viewer / website
-    validations:
-      required: true
   - type: input
     id: version
     attributes:
-      label: TailRemote Version
-      placeholder: "e.g. v2.1.0-x11.6 or commit SHA"
-    validations:
-      required: true
-  - type: dropdown
-    id: network_mode
-    attributes:
-      label: Network Mode
-      options:
-        - Tailscale Serve HTTPS
-        - LAN / VPN (Direct Network)
+      label: p2pRemote version or commit
     validations:
       required: true
   - type: input
-    id: viewer
+    id: environment
     attributes:
-      label: Viewer Device & Browser
-      description: "Chromium-based browsers (Chrome, Edge, Brave, Vivaldi) are recommended for WebRTC performance. If using Firefox, please confirm whether the issue also reproduces in a Chromium browser."
-      placeholder: "e.g. macOS Chrome 131, iPhone Safari, iPadOS Chrome"
+      label: Linux distribution / desktop and viewer browser
     validations:
       required: true
   - type: textarea
-    id: description
+    id: problem
     attributes:
-      label: What happened?
-      description: Describe the issue and steps to reproduce it.
+      label: Steps to reproduce, expected and actual behavior
+      description: Do not include private share URLs, keys, TURN credentials or private IP addresses.
     validations:
       required: true
-  - type: textarea
-    id: status
-    attributes:
-      label: "Diagnostic output (optional)"
-      description: "Paste the output of `tailremote status`, relevant `journalctl --user -u tailremote-x11.service` lines, or a plain-text crash stack trace. Redact hostnames, IPs, tokens, and cookies. Do not attach `.dmp` memory dumps or cloud-drive links."
-      render: text

@@ -1,8 +1,5 @@
 .build/
 .swiftpm/
-macos/.build/
-macos/.swiftpm/
-macos/dist/
 .DS_Store
 __pycache__/
 dist/
@@ -13,8 +10,8 @@ linux/build-*/
 # p2pRemote local identity, test evidence and builds
 *.key
 *.pem
-poc/bin/
-poc/evidence/
+host/bin/
+host/evidence/
 
 # Private share-link credential
 invitation.json

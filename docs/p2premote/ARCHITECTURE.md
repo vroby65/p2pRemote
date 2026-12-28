@@ -22,11 +22,11 @@ Base: TailRemoteX11 commit `4f7dee6e76e13d3cbb41169e024362f6627f4889`, prevalent
 
 | Percorso | Responsabilità |
 |---|---|
-| `poc/cmd/p2pRemote` | Identità/configurazione, abbinamento pubblico, invito, avvio companion |
-| `poc/internal/browserhost` | MiroTalk, verifica offerte autorizzate, DataChannel RPC, keepalive, revoca e cleanup media |
-| `poc/internal/webauth` | JWS EdDSA standard con Go JOSE; verifiche del contesto e della freschezza |
-| `poc/internal/native` | Pion media/input, packetizzazione H264/H265, Opus, RTCP, NACK e congestione GCC |
-| `poc/cmd/pion-tailrtc` | Ponte C/Go compatibile con `tailrtc/include/tailrtc.h` |
+| `host/cmd/p2pRemote` | Identità/configurazione, abbinamento pubblico, invito, avvio companion |
+| `host/internal/browserhost` | MiroTalk, verifica offerte autorizzate, DataChannel RPC, keepalive, revoca e cleanup media |
+| `host/internal/webauth` | JWS EdDSA standard con Go JOSE; verifiche del contesto e della freschezza |
+| `host/internal/native` | Pion media/input, packetizzazione H264/H265, Opus, RTCP, NACK e congestione GCC |
+| `host/cmd/pion-tailrtc` | Ponte C/Go compatibile con `tailrtc/include/tailrtc.h` |
 | `linux/src/capture`, `host`, `transfer` | Cattura/codec/input/audio/clipboard/file riutilizzati |
 | `web/p2p` | Bootstrap firmato, Socket.IO minimo, API HTTP su DataChannel, abbinamento, stato |
 | `web/p2p-sw.js` | Download in streaming verso il gestore del browser |

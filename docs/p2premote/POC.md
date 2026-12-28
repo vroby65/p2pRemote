@@ -6,7 +6,7 @@
 
 Progetto indipendente derivato da [TailRemoteX11](https://github.com/iamcheyan/tailremotex11), a sua volta basato su [TailRemote](https://github.com/LewisOrton/tailremote). Licenza **AGPL-3.0**, avvisi e storia originali conservati.
 
-**Stato: fase 1, proof of concept.** I programmi Go in `poc/` scambiano testo su un WebRTC DataChannel Pion, tramite il signaling Socket.IO di un server MiroTalk P2P esistente. Non forniscono ancora accesso al desktop. I sorgenti C e il viewer originali sono conservati per la fase successiva; eseguirli avvia il prodotto originale, ancora dipendente dal suo modello di rete e autenticazione.
+**Stato: fase 1, proof of concept.** I programmi Go in `host/` scambiano testo su un WebRTC DataChannel Pion, tramite il signaling Socket.IO di un server MiroTalk P2P esistente. Non forniscono ancora accesso al desktop. I sorgenti C e il viewer originali sono conservati per la fase successiva; eseguirli avvia il prodotto originale, ancora dipendente dal suo modello di rete e autenticazione.
 
 **Prova WAN IPv4 riuscita il 28 dicembre 2026:** due reti reali diverse, candidati srflx, dati diretti senza TURN, autenticazione reciproca e uscita 0 su entrambi i peer. La fase 2 può ora procedere verso il viewer da browser puro. L’integrazione desktop non è ancora implementata. Una prova locale o due namespace di rete non bastano a validare il NAT traversal su Internet. Esiti e limiti devono essere registrati in [VALIDATION.md](VALIDATION.md).
 
@@ -15,7 +15,7 @@ Progetto indipendente derivato da [TailRemoteX11](https://github.com/iamcheyan/t
 Richiede Go 1.26 e accesso al proxy dei moduli al primo avvio. Nessuna dipendenza C per il prototipo.
 
 ```sh
-cd poc
+cd host
 go test -race -timeout=90s ./...
 go vet ./...
 mkdir -p bin
@@ -24,7 +24,7 @@ for name in p2p-keygen p2p-listen p2p-send; do
 done
 ```
 
-Il controllo di regressione `poc/scripts/check-mirotalk.sh https://mirotalk.example.org` usa due processi locali con un server autorizzato; richiede i binari in `poc/bin/linux-<arch>/` e verifica anche la chiusura ordinata dei due peer. Non dimostra il NAT traversal WAN.
+Il controllo di regressione `host/scripts/check-mirotalk.sh https://mirotalk.example.org` usa due processi locali con un server autorizzato; richiede i binari in `host/bin/linux-<arch>/` e verifica anche la chiusura ordinata dei due peer. Non dimostra il NAT traversal WAN.
 
 Per ARM64 usare `GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build ...`; per AMD64 `GOARCH=amd64`. Le compilazioni riguardano il prototipo, non l'host grafico originale.
 
@@ -78,7 +78,7 @@ URL secondo lo standard, per esempio `turn:relay.example.org:443?transport=tcp` 
 - [Architettura, sicurezza e punti di integrazione](ARCHITECTURE.md)
 - [Protocollo MiroTalk verificato](SIGNALING.md)
 - [Piano e registro di validazione](VALIDATION.md)
-- [README originale TailRemoteX11](TAILREMOTE-X11-README.md)
+- [README originale TailRemoteX11](https://github.com/vroby65/p2pRemote/tree/1aa2cf03cb71f5a2d273ef9e03dedeab66056b88/docs/p2premote/TAILREMOTE-X11-README.md)
 - [Licenza](../../LICENSE), [dipendenze originali](../../THIRD_PARTY_LICENSES.md), [dipendenze Go](DEPENDENCIES.md)
 
 I workflow originali sono archiviati come documentazione per evitare sincronizzazioni o distribuzioni del prodotto TailRemote nel nuovo repository. Il solo workflow attivo verifica e compila il prototipo. Il repository originale, i servizi installati e la configurazione MiroTalk di produzione restano separati da questo progetto.

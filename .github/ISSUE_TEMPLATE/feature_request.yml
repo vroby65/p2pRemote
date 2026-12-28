@@ -1,23 +1,11 @@
-name: Feature Request
-description: Suggest an improvement for TailRemoteX11
+name: Feature request
+description: Suggest an improvement for p2pRemote
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
-  - type: markdown
-    attributes:
-      value: |
-        This is the **TailRemoteX11 fork** issue tracker. X11/Xorg/XRDP feature requests and fork packaging proposals belong here. Please keep the scope focused on this fork; upstream-only requests should go to [upstream TailRemote](https://github.com/LewisOrton/tailremote/issues).
   - type: textarea
     id: problem
     attributes:
-      label: Use case / problem
-      description: What workflow or X11 environment are you trying to support?
-    validations:
-      required: true
-  - type: textarea
-    id: proposal
-    attributes:
-      label: Proposed solution
-      description: How would you expect it to work?
+      label: Use case and proposal
     validations:
       required: true

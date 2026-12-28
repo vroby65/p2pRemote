@@ -4,15 +4,15 @@ p2pRemote is an AGPL-3.0 derivative of TailRemoteX11/TailRemote. The Go↔Go pro
 
 ## Map and flow
 
-- `poc/` is the Go module. `cmd/p2pRemote` without arguments opens `desktop/p2premote-dialog.py`; explicit subcommands manage state and launch the C companion; `cmd/pion-tailrtc` is a c-shared implementation of the original TailRTC ABI.
+- `host/` is the Go module. `cmd/p2pRemote` without arguments opens `desktop/p2premote-dialog.py`; explicit subcommands manage state and launch the C companion; `cmd/pion-tailrtc` is a c-shared implementation of the original TailRTC ABI.
 - `internal/signal` implements only the Engine.IO 4 / Socket.IO 4 WebSocket subset needed by MiroTalk.
 - `internal/webauth` and `web/p2p/auth.js` use standard compact JWS EdDSA with pinned authorized Ed25519 keys. They sign full bootstrap SDP, including DTLS fingerprints, room, audience, freshness and nonce bindings.
 - `internal/browserhost` verifies authorization before creating Pion connections, serves bounded streaming HTTP-over-DataChannel to the private loopback companion, keeps sessions alive and tears down media on revocation/loss.
 - `internal/native` owns Pion media/input and RTCP/GCC. `linux/src/` retains native capture, encoding, input, audio, clipboard and file handling. The bridge preserves the public `tailrtc/include/tailrtc.h` ABI.
 - `web/p2p/loader.js` intercepts same-origin `/api/` requests; the viewer is static HTTPS. `web/p2p-sw.js` handles streaming browser downloads. Retain hosting subpaths and identity fragments across display changes.
 - `internal/identity`, `internal/peer` and commands `p2p-keygen`, `p2p-listen`, `p2p-send` retain the standalone Go↔Go mTLS prototype; this is not browser authentication.
-- `scripts/build-p2premote.sh` builds a native CGO package and executes CTest. `.github/workflows/desktop.yml` builds Linux AMD64/ARM64; `poc.yml` also cross compiles the standalone prototype.
-- Historical `tailrtc/`, `macos/`, `windows/` remain for provenance. Original workflows are archived under `docs/p2premote/inherited-workflows/` and must not be re-enabled.
+- `scripts/build-p2premote.sh` builds a native CGO package and executes CTest. `.github/workflows/desktop.yml` builds Linux AMD64/ARM64; `prototype.yml` also cross compiles the standalone prototype.
+- The inherited TailRTC implementation and ABI remain in `tailrtc/`. Unsupported macOS/Windows hosts, their packaging, old website and workflows are retained in Git history, not in the active tree. Do not re-enable the historical workflows.
 
 ## Invariants
 
@@ -31,7 +31,7 @@ p2pRemote is an AGPL-3.0 derivative of TailRemoteX11/TailRemote. The Go↔Go pro
 From the repository root:
 
 ```sh
-(cd poc && go test -race -timeout=90s ./... && go vet ./...)
+(cd host && go test -race -timeout=90s ./... && go vet ./...)
 node --test tests/*.test.mjs
 python3 tests/test_host_dialog.py
 xvfb-run -a python3 tests/test_dialog_render.py
@@ -42,6 +42,6 @@ Native packages require system C development dependencies listed in `desktop.yml
 
 Tests exercise JWS pin/context rejection, Go/Web Crypto interoperability, native Pion H264/input and streaming HTTP through real DataChannels, plus inherited native/browser behavior. Use `tests/p2p-browser-fixture.html` only in an isolated development server next to `web/`; never publish it as the viewer. Test with a separate config directory and Xvfb, avoiding the real user's clipboard/desktop. Real media, files, revocation/reconnection, mobile and WAN are integration checks; report only executed outcomes in `docs/p2premote/VALIDATION.md`.
 
-`poc/scripts/check-mirotalk.sh URL` uses a real authorized signaling server and two local processes. It is not a WAN test. For a WAN proof keep private evidence from both peers: successful authenticated echo, `proof_complete`, exit 0, selected non-relay pair and separately confirmed distinct networks. IPv6 alone does not establish IPv4 NAT traversal.
+`host/scripts/check-mirotalk.sh URL` uses a real authorized signaling server and two local processes. It is not a WAN test. For a WAN proof keep private evidence from both peers: successful authenticated echo, `proof_complete`, exit 0, selected non-relay pair and separately confirmed distinct networks. IPv6 alone does not establish IPv4 NAT traversal.
 
 Keep both READMEs, SECURITY and `docs/p2premote/{ARCHITECTURE,SIGNALING,VALIDATION,DEPENDENCIES}.md` synchronized with configuration, protocol, lifecycle and distribution changes. Do not report unexecuted validations as passed.

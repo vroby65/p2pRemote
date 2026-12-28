@@ -1,0 +1,44 @@
+name: Pion proof of concept
+on:
+  push:
+    paths: ['host/**', '.github/workflows/prototype.yml']
+  pull_request:
+    paths: ['host/**', '.github/workflows/prototype.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: host/go.mod
+          cache-dependency-path: host/go.sum
+      - run: go test -race -timeout=90s ./...
+        working-directory: host
+      - run: go vet ./...
+        working-directory: host
+      - name: Cross compile prototype
+        working-directory: host
+        shell: bash
+        run: |
+          set -euo pipefail
+          for arch in amd64 arm64; do
+            mkdir -p "bin/linux-$arch"
+            for name in p2p-keygen p2p-listen p2p-send; do
+              CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags='-s -w' -o "bin/linux-$arch/$name" "./cmd/$name"
+            done
+          done
+          sha256sum bin/linux-*/* > bin/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p2pRemote-poc-linux
+          path: |
+            host/bin/
+            host/THIRD_PARTY_LICENSES.txt
+            LICENSE
+            README.md
+            README.en.md
+            docs/p2premote/DEPENDENCIES.md

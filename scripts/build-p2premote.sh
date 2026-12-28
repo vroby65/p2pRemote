@@ -8,7 +8,7 @@ arch=$(go env GOARCH)
 out="$root/dist/p2pRemote-linux-$arch"
 build="$root/linux/build-p2premote-$arch"
 mkdir -p "$out"
-(cd "$root/poc" && go build -trimpath -ldflags="-s -w" -buildmode=c-shared -o "$out/libpion-tailrtc.next.so" ./cmd/pion-tailrtc && go build -trimpath -ldflags="-s -w" -o "$out/p2pRemote.next" ./cmd/p2pRemote)
+(cd "$root/host" && go build -trimpath -ldflags="-s -w" -buildmode=c-shared -o "$out/libpion-tailrtc.next.so" ./cmd/pion-tailrtc && go build -trimpath -ldflags="-s -w" -o "$out/p2pRemote.next" ./cmd/p2pRemote)
 rm "$out/libpion-tailrtc.next.h"
 mv "$out/libpion-tailrtc.next.so" "$out/libpion-tailrtc.so"
 mv "$out/p2pRemote.next" "$out/p2pRemote"
@@ -22,7 +22,7 @@ cp -a "$root/web" "$out/"
 install -m755 "$root/desktop/p2premote-dialog.py" "$out/p2premote-dialog.py"
 install -m755 "$root/scripts/install-user.sh" "$out/install.sh"
 cp "$root/LICENSE" "$root/README.md" "$root/README.en.md" "$root/THIRD_PARTY_LICENSES.md" "$out/"
-cp "$root/poc/THIRD_PARTY_LICENSES.txt" "$out/GO_LICENSES.txt"
+cp "$root/host/THIRD_PARTY_LICENSES.txt" "$out/GO_LICENSES.txt"
 printf '%s\n' "$revision" > "$out/SOURCE_REVISION"
 (cd "$out" && sha256sum p2pRemote p2premote-native libpion-tailrtc.so p2premote-dialog.py install.sh > SHA256SUMS)
 tar -C "$root/dist" -czf "$root/dist/p2pRemote-linux-$arch.tar.gz" "p2pRemote-linux-$arch"

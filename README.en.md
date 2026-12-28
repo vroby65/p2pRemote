@@ -51,12 +51,21 @@ P2PREMOTE_TURN_PASSWORD
 
 For example, `turns:relay.example.org:443?transport=tcp`, according to your provider. Browser bootstrap credentials can be entered in the pairing panel's TURN section and stay in memory. After authentication, the host ICE configuration is used for media. MiroTalk-advertised credentials are ignored. Never place secrets in the repository or invitation. Port 443 alone does not imply TLS. Production TURN fallback has not yet been tested with authorized credentials.
 
+## Project layout
+
+- `host/` — Go service, WebRTC/Pion and authentication.
+- `linux/` — native desktop capture, audio, input and codecs.
+- `desktop/` — GTK share-link dialog.
+- `web/` — browser viewer.
+- `shared/`, `tailrtc/` — shared code and inherited native ABI.
+- `scripts/`, `tests/`, `docs/` — build, tests and documentation.
+
 ## Building
 
 Requires Go 1.26, a C compiler, CMake, pkg-config and native libraries. The [desktop workflow](.github/workflows/desktop.yml) lists exact Ubuntu 24.04 build dependencies. Build natively on each architecture: the `c-shared` bridge requires CGO and destination libraries. Only the standalone proof of concept supports CGO-free cross compilation.
 
 ```sh
-(cd poc && go test -race -timeout=90s ./... && go vet ./...)
+(cd host && go test -race -timeout=90s ./... && go vet ./...)
 node --test tests/*.test.mjs
 scripts/build-p2premote.sh
 ```
@@ -68,6 +77,6 @@ The build also runs CTest and produces `dist/p2pRemote-linux-<arch>.tar.gz` cont
 - [Architecture and authentication](docs/p2premote/ARCHITECTURE.md), [security](SECURITY.md).
 - [MiroTalk protocol](docs/p2premote/SIGNALING.md), [validation](docs/p2premote/VALIDATION.md).
 - [Go↔Go prototype and WAN procedure](docs/p2premote/POC.md).
-- [Original README](docs/p2premote/TAILREMOTE-X11-README.md), [license](LICENSE), [dependencies](docs/p2premote/DEPENDENCIES.md).
+- [Original README](https://github.com/vroby65/p2pRemote/tree/1aa2cf03cb71f5a2d273ef9e03dedeab66056b88/docs/p2premote/TAILREMOTE-X11-README.md), [license](LICENSE), [dependencies](docs/p2premote/DEPENDENCIES.md).
 
-Not all inherited native features have been retested on this transport. Original automatic updates and direct/VPN listeners are disabled in p2pRemote mode. Historical macOS/Windows sources remain available, but are not supported Pion distributions. The UI's **Source · AGPL-3.0** link provides corresponding source access; modified deployments must comply with the license.
+Not all inherited native features have been retested on this transport. Original automatic updates and direct/VPN listeners are disabled in p2pRemote mode. Unsupported historical macOS/Windows sources and the original website remain in Git history, not in the active tree. The UI's **Source · AGPL-3.0** link provides corresponding source access; modified deployments must comply with the license.

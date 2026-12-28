@@ -51,12 +51,21 @@ P2PREMOTE_TURN_PASSWORD
 
 Per esempio URL `turns:relay.example.org:443?transport=tcp`, secondo il provider. Il browser può inserire le proprie credenziali nella sezione TURN dell’abbinamento; restano in memoria. Dopo l’autenticazione, le impostazioni ICE dell’host sono usate per la connessione media. Non vengono usate le credenziali proposte da MiroTalk. Non inserire segreti nel repository o nel collegamento. La porta 443 da sola non significa TLS. Il fallback TURN non è ancora collaudato con credenziali di produzione.
 
+## Struttura del progetto
+
+- `host/` — servizio Go, WebRTC/Pion e autenticazione.
+- `linux/` — cattura del desktop, audio, input e codec nativi.
+- `desktop/` — dialogo GTK per condividere il link.
+- `web/` — viewer utilizzabile nel browser.
+- `shared/`, `tailrtc/` — codice condiviso e ABI nativa ereditata.
+- `scripts/`, `tests/`, `docs/` — build, test e documentazione.
+
 ## Compilazione
 
 Richiede Go 1.26, compilatore C, CMake, pkg-config e dipendenze native. Su Ubuntu 24.04 la lista esatta è nel [workflow desktop](.github/workflows/desktop.yml). Compilare nativamente su ciascuna architettura: il ponte `c-shared` richiede CGO e le librerie della destinazione; il solo prototipo può essere cross compilato senza C.
 
 ```sh
-(cd poc && go test -race -timeout=90s ./... && go vet ./...)
+(cd host && go test -race -timeout=90s ./... && go vet ./...)
 node --test tests/*.test.mjs
 scripts/build-p2premote.sh
 ```
@@ -68,6 +77,6 @@ Il comando esegue anche CTest e crea `dist/p2pRemote-linux-<arch>.tar.gz`, con b
 - [Architettura e autenticazione](docs/p2premote/ARCHITECTURE.md), [sicurezza](SECURITY.md).
 - [Protocollo MiroTalk](docs/p2premote/SIGNALING.md), [collaudi](docs/p2premote/VALIDATION.md).
 - [Prototipo Go↔Go e prova WAN](docs/p2premote/POC.md).
-- [README originale](docs/p2premote/TAILREMOTE-X11-README.md), [licenza](LICENSE), [dipendenze](docs/p2premote/DEPENDENCIES.md).
+- [README originale](https://github.com/vroby65/p2pRemote/tree/1aa2cf03cb71f5a2d273ef9e03dedeab66056b88/docs/p2premote/TAILREMOTE-X11-README.md), [licenza](LICENSE), [dipendenze](docs/p2premote/DEPENDENCIES.md).
 
-Le funzioni native ereditate non sono tutte ricollaudate sul nuovo trasporto. Aggiornamento automatico e listener diretto/VPN originali sono disabilitati nel percorso p2pRemote. macOS/Windows conservano i sorgenti storici e non sono distribuzioni Pion supportate. Il collegamento **Source · AGPL-3.0** nella UI permette di ottenere il sorgente: chi modifica e offre il servizio deve rispettare gli obblighi della licenza.
+Le funzioni native ereditate non sono tutte ricollaudate sul nuovo trasporto. Aggiornamento automatico e listener diretto/VPN originali sono disabilitati nel percorso p2pRemote. I sorgenti non supportati di macOS/Windows e il sito originale restano nella cronologia Git, non nella struttura attiva. Il collegamento **Source · AGPL-3.0** nella UI permette di ottenere il sorgente: chi modifica e offre il servizio deve rispettare gli obblighi della licenza.
