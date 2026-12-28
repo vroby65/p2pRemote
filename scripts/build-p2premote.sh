@@ -13,6 +13,7 @@ mv "$out/p2pRemote.next" "$out/p2pRemote"
 cmake -S "$root/linux" -B "$build" -DCMAKE_BUILD_TYPE=Release \
   -DP2PREMOTE_PION_LIBRARY="$out/libpion-tailrtc.so" -DTAILREMOTE_VERSION=0.2.0
 cmake --build "$build" --parallel "${BUILD_JOBS:-2}"
+cmake -E create_symlink "$out/libpion-tailrtc.so" "$build/libpion-tailrtc.so"
 env -u DISPLAY -u XAUTHORITY -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE ctest --test-dir "$build" --output-on-failure
 install -m755 "$build/p2premote-native" "$out/p2premote-native"
 cp -a "$root/web" "$out/"

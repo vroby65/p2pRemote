@@ -10,7 +10,7 @@
 <button id="upload">Upload fixture</button>
 <button id="clipboard">Publish fixture on remote clipboard</button>
 <button id="worker">Check streaming download support</button>
-<button id="phone">Phone width</button><button id="desktop">Desktop width</button>
+<button id="inspect">Inspect viewer layout</button><button id="phone">Phone width</button><button id="desktop">Desktop width</button>
 <button id="audio">Analyze remote audio</button>
 <output id="result" role="status">Ready for a synthetic test file.</output>
 <label>Remote audio RMS <meter id="level" min="0" max="1" value="0"></meter><output id="rms">0</output></label>
@@ -19,6 +19,7 @@
 const viewer=document.querySelector('#viewer');
 viewer.src=new URL('./index.html?fixture='+Date.now()+location.hash,location.href).href;
 const result=document.querySelector('#result');
+document.querySelector('#inspect').onclick=()=>{const doc=viewer.contentDocument,video=doc.querySelector('video');result.textContent='LAYOUT '+JSON.stringify({width:doc.documentElement.clientWidth,scrollWidth:doc.documentElement.scrollWidth,videoWidth:video.videoWidth,videoHeight:video.videoHeight,readyState:video.readyState})};
 document.querySelector('#phone').onclick=()=>viewer.style.width='390px';
 document.querySelector('#desktop').onclick=()=>viewer.style.width='100%';
 let uploaded, generated;

@@ -883,14 +883,18 @@ if(BUILD_TESTING)
     target_link_libraries(test_capture_x11 PRIVATE PkgConfig::LIBEI)
   endif()
   if(XVFB_RUN)
+    # Xvfb pixel tests must not scan the desktop user's installed cursor themes.
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/test-cursor-path")
     foreach(VISUAL 24 16)
       add_test(NAME test_capture_x11_${VISUAL} COMMAND ${XVFB_RUN} -a
         -s "-screen 0 640x480x${VISUAL}" $<TARGET_FILE:test_capture_x11> --fixture)
-      set_tests_properties(test_capture_x11_${VISUAL} PROPERTIES TIMEOUT 20)
+      set_tests_properties(test_capture_x11_${VISUAL} PROPERTIES TIMEOUT 20
+        ENVIRONMENT "XCURSOR_PATH=${CMAKE_CURRENT_BINARY_DIR}/test-cursor-path")
     endforeach()
     add_test(NAME test_capture_x11_fallback COMMAND ${XVFB_RUN} -a
       -s "-screen 0 640x480x24 -extension MIT-SHM" $<TARGET_FILE:test_capture_x11> --fixture)
-    set_tests_properties(test_capture_x11_fallback PROPERTIES TIMEOUT 20)
+    set_tests_properties(test_capture_x11_fallback PROPERTIES TIMEOUT 20
+      ENVIRONMENT "XCURSOR_PATH=${CMAKE_CURRENT_BINARY_DIR}/test-cursor-path")
   endif()
 
   add_executable(test_idle_inhibit_x11
