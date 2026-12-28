@@ -581,7 +581,20 @@ export function initSession({
       }
       if (prefs.audio) pc.addTransceiver('audio', { direction: 'recvonly' });
       const offerMeta = await setViewerOffer(pc, streamGeometry, offerFps, effectiveCodec, preferHdr, requestFps);
-      // The browser connects to the private UDP candidate in the host answer.
+      // Exchange complete ICE candidates with the host for remote connections.
+      if (pc.iceGatheringState !== 'complete') {
+        await new Promise((resolve) => {
+          const timer = setTimeout(finish, 20000);
+          function finish() {
+            clearTimeout(timer);
+            pc.removeEventListener('icegatheringstatechange', check);
+            resolve();
+          }
+          function check() { if (pc.iceGatheringState === 'complete') finish(); }
+          pc.addEventListener('icegatheringstatechange', check);
+          check();
+        });
+      }
       if (generation !== version) return;
       session.preferHdr = Boolean(offerMeta.hdr);
       if (preferHdr && !session.preferHdr) {
