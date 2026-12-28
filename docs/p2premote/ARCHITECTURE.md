@@ -1,55 +1,66 @@
-# Architettura e integrazione
+# Architettura p2pRemote
 
-## Proof of concept
+Il gate del prototipo è stato superato con una prova IPv4 diretta fra reti reali diverse, documentata in [VALIDATION.md](VALIDATION.md). L’implementazione desktop sperimentale usa un viewer da browser puro. Il repository originale TailRemoteX11 e MiroTalk in produzione non vengono modificati.
 
 ```mermaid
 flowchart LR
-    A[Peer Go A / Pion] <-->|HTTPS WebSocket: join e SDP| M[MiroTalk P2P esistente]
-    B[Peer Go B / Pion] <-->|HTTPS WebSocket: join e SDP| M
-    A <-->|ICE / STUN: scoperta e controlli UDP| S[Server STUN]
-    B <-->|ICE / STUN: scoperta e controlli UDP| S
-    A <-->|SCTP / DTLS: DataChannel, mTLS 1.3, frame testo| B
-    A <-.->|solo con credenziali esplicite| T[TURN opzionale]
-    T <-.-> B
+    V[Browser HTTPS: UI TailRemote + Web Crypto] <-->|WSS Socket.IO: SDP firmato JWS| M[MiroTalk P2P esistente]
+    H[Go: gateway + Pion] <-->|WSS Socket.IO| M
+    V <-->|ICE + STUN: scoperta NAT| S[STUN]
+    H <-->|ICE + STUN| S
+    V <-->|DTLS / SCTP: controllo e API/file| H
+    V <-->|DTLS-SRTP: H264/H265 + Opus| H
+    H <-->|ABI TailRTC c-shared| C[Host C: cattura, input, clipboard, file]
+    H <-->|HTTP loopback con capacità privata| C
+    V <-.->|fallback cifrato, credenziali autorizzate| T[TURN opzionale]
+    T <-.-> H
 ```
 
-ICE prova i candidati host, server-reflexive e peer-reflexive; STUN scopre le mappature NAT, i controlli ICE mantengono le aperture UDP. Il signaling trasporta SDP e candidati, non il testo applicativo. TURN, se abilitato dall'utente, inoltra pacchetti cifrati; la modalità effettiva dipende dalla coppia selezionata, non dalla semplice presenza di un server TURN nella configurazione.
+## Componenti e riuso
 
-La libreria Pion implementa ICE/STUN/DTLS/SCTP. Gorilla WebSocket fornisce il trasporto TLS del signaling. Il piccolo client Socket.IO gestisce solo Engine.IO 4 e Socket.IO 4 sul namespace predefinito, con `join`, `addPeer` e `relaySDP`. Non è un client Socket.IO generale.
+Base: TailRemoteX11 commit `4f7dee6e76e13d3cbb41169e024362f6627f4889`, prevalentemente C/C11. La cattura, l’encoding e le funzioni native rimangono nel codice originale. Il viewer mantiene layout, pannelli, controlli, tastiera touch e coda dei trasferimenti. Nessun framework JavaScript aggiunto.
 
-## Confine di sicurezza
-
-Il DataChannel usa DTLS, ma il certificato DTLS annunciato via signaling, da solo, non è un'identità autorizzata. Ogni peer apre TLS 1.3 **dentro il DataChannel** con `crypto/tls`, richiedendo il certificato dell'altro e verificandolo tramite il trust store dedicato e un confronto esatto del certificato autorizzato. Nessuna crittografia applicativa progettata su misura, nessun accesso prima dell'handshake reciproco.
-
-Il certificato viene scambiato attraverso un canale fidato esterno alla stanza. Il nome della stanza non è una credenziale; MiroTalk può osservare metadati, inserire partecipanti o impedire il collegamento, ma non può autenticarsi al posto di un peer. Un intermediario che inoltra il flusso TLS opaco non acquisisce i dati applicativi. L'autenticazione non garantisce disponibilità: un intruso nella stanza può disturbare l'esperimento. Il PoC limita a una PeerConnection per sessione e applica scadenze; non offre gestione multiutente.
-
-I frame applicativi hanno prefisso di lunghezza a 32 bit e limite 8192 byte prima dell'allocazione; testo massimo 4096 byte. L'adattatore trasforma i messaggi SCTP in un flusso senza perdere i resti delle letture. Ogni scrittura è spezzata a 16 KiB, con backpressure SCTP e scadenza attive. Prima della chiusura si attende lo svuotamento dei dati affidabili in uscita, con limite di 5 s; messaggi ed errore di chiusura vengono consegnati nello stesso ordine. TLS fornisce autenticità, cifratura e protezione dai replay della sessione tramite il protocollo standard.
-
-Timeout: apertura signaling 10 s; scritture 5 s; raccolta ICE 20 s; attesa peer/connessione 45 s; handshake mTLS 12 s; keepalive applicativo 5 s e scadenza lettura 15 s; ICE disconnected 5 s / failed 20 s / keepalive 2 s. Riconnessione completa con ritardi da 1 a 15 s, limitata dalla durata globale. Dopo l’autenticazione, una perdita del signaling o un evento `removePeer` non interrompe anticipatamente il DataChannel: il trasporto continua finché funziona, poi i timeout del canale provocano la riconnessione. Nessun ICE restart nella stessa PeerConnection; lo stato applicativo non viene ripreso automaticamente.
-
-Il log distingue `LAN`, `P2P direct`, `TURN relay`. LAN è un'euristica per candidati host entrambi privati/loopback, non una prova di appartenenza allo stesso segmento. `-require-wan` esige un indirizzo pubblico locale (anche tramite la mappatura STUN dello stesso socket host) diverso dall’indirizzo pubblico del candidato remoto selezionato. Un host locale privato può essere il candidato selezionato durante una connessione NAT valida; il controllo non deve rifiutarlo solo per questo. Occorre confermare anche la topologia reale. Un percorso IPv6 diretto valida l'accesso remoto senza relay, ma non prova da solo il NAT traversal IPv4.
-
-## Analisi TailRemote
-
-Base conservata: TailRemoteX11 commit `4f7dee6e76e13d3cbb41169e024362f6627f4889`, release `v2.5.1-x11.1`; fork di TailRemote, base upstream `v2.5.1`. Il progetto originale è prevalentemente C/C11, non Go.
-
-| Componente | Evidenza e riuso previsto dopo il gate |
+| Percorso | Responsabilità |
 |---|---|
-| `web/session.js` | Crea `RTCPeerConnection({iceServers: []})`, DataChannel `input` e `mouse`, invia SDP a `/api/offer`. Conservare layout, pannelli e controlli; introdurre signaling/autenticazione del nuovo trasporto. |
-| `web/api.js` | API HTTP per stato e sessioni. Prima di conservarle da remoto, definire un canale RPC autenticato o un bootstrap HTTPS; non esporre direttamente le API locali. |
-| `linux/src/capture/` | Backend X11 MIT-SHM/XGetImage e percorsi Wayland. Riutilizzabili attraverso un confine host/trasporto definito. |
-| `linux/src/host/`, `linux/src/transfer/` | Stato, input, clipboard e file. Tutte le operazioni devono essere subordinate all'identità del nuovo peer; rivedere il confine con l'autenticazione precedente. |
-| `tailrtc/` | Motore C con vincoli Tailscale/LAN, non supporta TURN secondo il README originale. Serve un ponte verso Pion o la sostituzione del trasporto, mantenendo codec/cattura. |
+| `poc/cmd/p2pRemote` | Identità/configurazione, abbinamento pubblico, invito, avvio companion |
+| `poc/internal/browserhost` | MiroTalk, verifica offerte autorizzate, DataChannel RPC, keepalive, revoca e cleanup media |
+| `poc/internal/webauth` | JWS EdDSA standard con Go JOSE; verifiche del contesto e della freschezza |
+| `poc/internal/native` | Pion media/input, packetizzazione H264/H265, Opus, RTCP, NACK e congestione GCC |
+| `poc/cmd/pion-tailrtc` | Ponte C/Go compatibile con `tailrtc/include/tailrtc.h` |
+| `linux/src/capture`, `host`, `transfer` | Cattura/codec/input/audio/clipboard/file riutilizzati |
+| `web/p2p` | Bootstrap firmato, Socket.IO minimo, API HTTP su DataChannel, abbinamento, stato |
+| `web/p2p-sw.js` | Download in streaming verso il gestore del browser |
 
-Nessun ponte implementato nella fase 1. Un tunnel generico HTTP non risolve da solo i vincoli del WebRTC originale. Video e audio andranno trasportati come tracce WebRTC Pion, separati dal DataChannel per comandi, clipboard e file; una politica di autenticazione dovrà bloccare anche la pubblicazione delle tracce fino al completamento dell'autenticazione. Il browser non offre `crypto/tls` su DataChannel: l'attuale PoC Go↔Go non dimostra l'autenticazione browser↔host. Prima dell'integrazione scegliere e documentare un protocollo standard disponibile anche nel browser, oppure un client/ponte locale autenticato. Non riutilizzare implicitamente il modello di fiducia del server MiroTalk.
+Il launcher esegue `p2premote-native`; il companion carica `libpion-tailrtc.so`. La libreria conserva lo stesso ABI del motore C, sostituendone il trasporto con Pion. Il listener nativo usa solo loopback TCP 7446 e una capacità casuale privata `runtime/local.key`, iniettata dal gateway. Non esiste un listener LAN pubblico. Updater e modalità diretta/VPN originali sono disabilitati nel percorso Pion; gli endpoint RPC corrispondenti sono bloccati.
 
-## Gate della fase 2 — superato per le reti collaudate
+## Mutua autenticazione browser↔host
 
-Occorrono log completi di entrambi i peer su reti diverse, eco autenticata riuscita, candidati selezionati senza relay e configurazione senza TURN. Per dimostrare hole punching IPv4 serve anche una prova con percorso IPv4 `srflx`/`prflx`; IPv6 da solo non basta. Registrare limiti del NAT e del firewall; nessun successo deve essere esteso a combinazioni di NAT non testate.
+Il browser non espone mTLS su DataChannel. L’integrazione usa **JWS compatto EdDSA/Ed25519** tramite Web Crypto e Go JOSE; il prototipo Go↔Go conserva invece mTLS 1.3. Non vengono introdotti algoritmi crittografici propri.
 
-Solo dopo questo esito si procede all'integrazione con l'interfaccia TailRemote. Il collaudo desktop, le build dell'host grafico e la distribuzione finale appartengono alle fasi 2 e 3.
+1. L’host genera una chiave Ed25519 privata e un certificato locale; il link ricevuto fuori banda contiene soltanto la chiave pubblica dell’host, oltre a stanza/signaling/STUN.
+2. Il browser genera una chiave non esportabile, persistita in IndexedDB. Il suo codice pubblico deve essere approvato sull’host attraverso un canale fidato.
+3. L’offerta SDP completa, con fingerprint DTLS e candidati raccolti, viene firmata JWS dal browser. La busta comprende versione, tipo, stanza, mittente, destinatario, nonce casuale e timestamp.
+4. L’host cerca la chiave autorizzata, verifica firma/tipo/audience/stanza/freschezza e rifiuta i replay prima di creare la PeerConnection. L’answer è firmata dall’host, indirizzata al browser e vincolata al nonce dell’offerta. Il browser ne verifica il pin prima di applicare l’SDP.
+5. Il fingerprint verificato lega quindi il trasporto DTLS alle identità abbinate. Le API vengono inviate soltanto dopo l’apertura di questa connessione. L’SDP della seconda PeerConnection media passa nel canale API autenticato, mantenendo lo stesso vincolo anche per video/audio/input.
 
+`typ=p2pRemote-sdp+jws`, `kid=base64url(SHA256(pubkey))`; finestra temporale ±120 secondi, nonce 32 byte, SDP massimo 256 KiB. Cache replay limitata a 256 elementi e durata coerente con la finestra. Richiede orologi sincronizzati. Il processo di abbinamento è un confine di fiducia: controllare link e codice tramite un canale indipendente dalla stanza. Il codice pubblico non è un segreto e non dimostra da solo l’identità della persona.
 
-## Decisione per il viewer
+L’host rilegge l’elenco autorizzato per ogni API e ogni ping. La revoca chiude il bootstrap e cancella le sessioni media associate. Un solo viewer attivo per host; non è un sistema multiutente con permessi differenziati. Un browser autorizzato ha i privilegi di controllo remoto dell’utente grafico.
 
-L'utente ha scelto il browser puro, anche da telefono/tablet. Non richiedere un agente Go sul viewer. Il mTLS dentro il DataChannel validato tra due programmi Go non è disponibile nelle API WebRTC dei browser: non dichiararlo riutilizzabile senza un adattamento. Prima di abilitare API, input o pubblicazione di tracce, definire e verificare una mutua autenticazione web che vincoli le identità autorizzate ai fingerprint DTLS effettivi. La stanza rimane solo un punto d'incontro.
+## Trasporto, limiti e ciclo di vita
+
+ICE prova candidati host/srflx/prflx e relay solo se configurato; STUN scopre le mappature e i controlli ICE mantengono le aperture UDP. Nessuna garanzia che tutti i NAT consentano una connessione diretta. Il signaling trasporta SDP e metadati, non file o desktop. Le credenziali TURN proposte da MiroTalk sono ignorate. Solo configurazione esplicita autorizzata; il TURN vede metadati del relay ma non il contenuto cifrato.
+
+Bootstrap: DataChannel `p2p-control`, ping ogni 5 s, timeout 15 s. Ogni richiesta HTTP usa un `p2p-http` affidabile ordinato separato, massimo 8 simultanei. I pacchetti hanno byte di tipo, metadati JSON ≤64 KiB, chunk ≤16 KiB, crediti upload/download e fine esplicita. Il corpo non viene bufferizzato per intero; limite dichiarato 1 TiB, timeout inattività 2 minuti. Le API inoltrate sono solo `/api/`, metodi GET/POST/DELETE; header di autenticazione/cookie e hop-by-hop non vengono inoltrati. Il gateway inserisce la propria capacità loopback. Il worker trasferisce i byte al gestore download con backpressure. Un trasferimento interrotto va ricominciato.
+
+Media: tracce WebRTC H264/H265 e Opus, canali `input` affidabile e `mouse` secondo il viewer originale. NACK/PLI/FIR, RTCP e feedback TWCC/GCC usano gli interceptor Pion. Non è stato reimplementato tutto il pannello statistico del motore C: alcune metriche legacy restano a zero. Il codice nativo mantiene controllo delle risoluzioni/codec e cattura; compatibilità e prestazioni dipendono anche dai driver.
+
+ICE: disconnected 5 s / failed 20 s / keepalive 2 s, raccolta 20 s, apertura browser 30 s. Il gateway riconnette il signaling dopo 3 s, il browser riprova il peer dopo 2 s. I peer con trasporto funzionante sopravvivono alla sola perdita del signaling; quando il canale fallisce viene ricreata la sessione, senza ripresa dei file. Il viewer originale gestisce la riconnessione media. Le sessioni native vengono eliminate alla chiusura del peer. Lo stop attende i cleanup prima di distruggere l’host C.
+
+Lo stato mostra separatamente la coppia ICE di API e desktop, perché possono avere percorsi diversi. Un candidato relay prevale; indirizzi privati/loopback su entrambi sono indicati come LAN, gli altri non-relay come P2P diretto. È un’euristica, non una prova di rete fisica comune; il collaudo WAN documenta anche la topologia separatamente.
+
+## Confini e distribuzione
+
+Il codice del viewer HTTPS è fidato: un hosting compromesso può usare la chiave non esportabile dall’interno del browser. MiroTalk compromesso può vedere SDP/IP e impedire il collegamento, ma non firmare come un peer autorizzato. Denial of service, dispositivi compromessi e furto delle chiavi host non sono risolti dall’autenticazione di trasporto. Proteggere account Linux, configurazione privata e origin del viewer. Non esporre il backend loopback.
+
+Le distribuzioni supportate sono pacchetti Linux AMD64/ARM64 con Go c-shared e librerie native di sistema. macOS/Windows sono solo sorgenti ereditati. La CI costruisce e verifica entrambi gli host; il prototipo mantiene anche compilazioni senza CGO. Il sorgente corrispondente è collegato dalla UI, come richiesto dalla AGPL. Originale TailRemote, servizi installati e configurazione MiroTalk restano indipendenti.

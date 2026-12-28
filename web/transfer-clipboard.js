@@ -669,11 +669,16 @@ export function installClipboard({
       clipboardToastActive = true;
       showTransferToast(label, {
         actionLabel: t('transfer.download'),
-        onAction: () => {
+        onAction: async () => {
           clipboardToastActive = false;
           hideTransferToast();
           if (activeSessionKey() !== sessKey) return;
           for (const file of files) {
+            if (window.p2pRemote?.download) {
+              try { await window.p2pRemote.download(file.token); }
+              catch (error) { showTransferToast(error.message); }
+              continue;
+            }
             const link = document.createElement('a');
             link.href = '/api/files/download?token=' + encodeURIComponent(file.token);
             link.download = file.name;

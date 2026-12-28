@@ -1,67 +1,46 @@
 # p2pRemote
 
-[Italiano](README.md)
+[Italiano](README.md) · [Source](https://github.com/vroby65/p2pRemote)
 
-Independent derivative of [TailRemoteX11](https://github.com/iamcheyan/tailremotex11) and [TailRemote](https://github.com/LewisOrton/tailremote), under **AGPL-3.0**. Original notices and Git history are retained.
+Linux remote access from a **pure browser**, including phones/tablets, using Pion WebRTC for Go. An independent fork of [TailRemoteX11](https://github.com/iamcheyan/tailremotex11) and [TailRemote](https://github.com/LewisOrton/tailremote), retaining the UI and native capture/input/audio/clipboard/file features. **AGPL-3.0**; original history, attribution and notices preserved.
 
-**Stage 1: proof of concept.** The Go programs in `poc/` exchange text over a Pion WebRTC DataChannel using an existing MiroTalk P2P Socket.IO signaling server. Desktop control is not integrated. Original C sources and the browser UI are retained for the next stage; running them still runs the original product and its network/authentication model.
+**Experimental 0.2.0.** ICE/STUN connectivity without a VPN or manual port forwarding; optional TURN for restrictive NAT/firewalls. An existing MiroTalk P2P instance supplies signaling only, with no production configuration changes. Room knowledge never authorizes access: the host and browser verify mutually pinned Ed25519 identities paired out of band.
 
-**WAN IPv4 validation passed on December 28, 2026:** different real networks, srflx candidates, direct data without TURN, mutual authentication and exit code 0 on both peers. Stage 2 can now target a pure-browser viewer; desktop integration is not implemented yet. LAN and simulated NAT tests do not satisfy that gate. See the [validation record](docs/p2premote/VALIDATION.md).
+The Go↔Go IPv4 WAN test succeeded across two real Internet networks, with srflx candidates and no TURN. Browser integration is tested separately in a local environment; this does not establish desktop WAN or every mobile browser's compatibility. See [validation and limitations](docs/p2premote/VALIDATION.md).
 
-## Build
+## Getting started
 
-Go 1.26 is required. The prototype has no C build dependencies.
-
-```sh
-cd poc
-go test -race -timeout=90s ./...
-go vet ./...
-mkdir -p bin
-for name in p2p-keygen p2p-listen p2p-send; do
-  CGO_ENABLED=0 go build -trimpath -o "bin/$name" "./cmd/$name"
-done
-```
-
-The regression script `poc/scripts/check-mirotalk.sh https://mirotalk.example.org` uses two local processes with an authorized real server. Build binaries under `poc/bin/linux-<arch>/` first. It checks orderly completion on both peers, not WAN traversal.
-
-Use `GOOS=linux GOARCH=amd64` or `GOARCH=arm64` with `CGO_ENABLED=0` for cross-compilation. This builds the prototype, not the inherited desktop host.
-
-## Run on different networks
-
-Generate a separate identity on each peer:
+Use the Linux AMD64/ARM64 package matching your machine or [build from source](#building). Keep `p2pRemote`, `p2premote-native`, `libpion-tailrtc.so` and `web/` together. Run as the desktop user inside the graphical session, without root. The host retains TailRemote's native requirements: X11 is the tested capture path, PipeWire/PulseAudio for audio and system codecs. No service is installed automatically.
 
 ```sh
-umask 077
-./bin/p2p-keygen -cert identity.pem -key identity.key
+./p2pRemote init -signal https://mirotalk.example.org -viewer https://viewer.example.org/p2pRemote/
+./p2pRemote start
 ```
 
-Exchange **only the public certificate** through a trusted channel, such as verified SSH, and save the remote certificate as `peer.pem`. Keep each `.key` on the device that generated it. Never trust a certificate obtained from the MiroTalk room. Certificates expire after one year; renew through another trusted exchange.
+Use an authorized MiroTalk server compatible with the [documented protocol](docs/p2premote/SIGNALING.md). Publish `web/` on a trusted static HTTPS origin, optionally under a subpath. No API server or Go agent is needed on the phone. HTTP localhost is permitted for development. The default `https://vroby65.github.io/p2pRemote/` depends on an available Pages deployment; your own static hosting can always be specified.
 
-On B:
+1. Open the host's printed invitation, received through a trusted channel. Its URL fragment contains the host's public identity pin.
+2. The browser displays a public pairing code. Check it on the intended device and authorize it on the host:
 
-```sh
-./bin/p2p-listen -signal https://mirotalk.example.org -room p2premote-test \
-  -cert identity.pem -key identity.key -peer-cert peer.pem \
-  -once -duration 15m -require-wan -ipv4
-```
+   ```sh
+   ./p2pRemote pair BROWSER_PUBLIC_CODE
+   ```
 
-On A, using a different Internet connection:
+3. Press **Retry** or wait for reconnection. This public code is not a password. Only authorize known browsers; never accept an unknown participant's code from the signaling room.
 
-```sh
-./bin/p2p-send -signal https://mirotalk.example.org -room p2premote-test \
-  -cert identity.pem -key identity.key -peer-cert peer.pem \
-  -once -duration 15m -require-wan -ipv4 -message 'p2pRemote test'
-```
+Each browser profile keeps a non-exportable private key in IndexedDB. Pair each phone/browser/profile independently. Clearing site data or using private browsing requires a new pairing. WebRTC, Web Crypto Ed25519 and a secure context are required; older browsers may lack support. Streaming downloads need Service Workers and browser download permission.
 
-`-require-wan` implies `-require-direct`: it requires distinct local public/STUN and selected remote public addresses, and rejects relay candidates. A private selected local host candidate is accepted only when the same socket has a recorded public STUN mapping. This intentionally strict check may reject valid direct paths. Also record the actual networks and confirm that VPN and port forwarding were not used. `-ipv4` restricts candidates to UDP/IPv4 for an IPv4 NAT traversal test. For LAN tests replace it with `-require-direct`.
+Private host state lives in `~/.config/p2pRemote/`: `config.json`, `identity.pem`, `identity.key`, `authorized.json`, `runtime/`. Set `-config-dir DIR` **before** the subcommand to override it. `link` prints the invitation again. To revoke a browser, remove its code from `authorized.json`: every request checks authorization, and keepalive also closes media sessions within approximately 5 seconds. Keep clocks synchronized. One viewer is active per host; a new authorized connection replaces the previous one.
 
-Both peers must log `proof_complete` and exit 0. `authenticated_path` records the selected ICE pair after mutual authentication. Keep logs private because they contain IP addresses. With no explicitly configured TURN server, relay is unavailable even when MiroTalk advertises one.
+## Transport and status
 
-The prototype reconnects signaling and recreates the PeerConnection after loss, with bounded backoff and an overall `-duration` limit. Use a background process manager with persistent logs and an exit-status-based desktop notification for unattended tests.
+APIs/files use reliable encrypted DataChannels; input/clipboard retain the original channels, video H264/H265 and Opus audio use WebRTC tracks. The initial SDP is JWS EdDSA signed and verified before transport access. Media SDP is then exchanged only through authenticated API requests. The C companion listens on `127.0.0.1:7446` only, with a private local capability; never expose it through a proxy.
+
+The indicator shows separate **API** and **Desktop** paths: `LAN`, `Direct P2P`, `TURN relay` or gathering ICE. LAN is a private-address heuristic, not a topology proof. Keepalive runs every 5 seconds with a 15-second timeout and automatic reconnection. Interrupted files do not resume automatically. Signaling loss alone does not close a working DataChannel.
 
 ## Optional TURN
 
-Set all three environment variables on both peers using authorized credentials:
+The host accepts only authorized credentials supplied through environment variables:
 
 ```text
 P2PREMOTE_TURN_URL
@@ -69,8 +48,25 @@ P2PREMOTE_TURN_USERNAME
 P2PREMOTE_TURN_PASSWORD
 ```
 
-Use the provider's authorized `turn:` or `turns:` URL and transport. Port 443 alone does not mean TLS. Default ICE policy `all` permits direct or relay selection; `-ice-policy relay` forces a separate relay test and conflicts with direct verification flags. Certain NAT/firewall combinations require TURN. Never commit credentials or include them in command arguments.
+For example, `turns:relay.example.org:443?transport=tcp`, according to your provider. Browser bootstrap credentials can be entered in the pairing panel's TURN section and stay in memory. After authentication, the host ICE configuration is used for media. MiroTalk-advertised credentials are ignored. Never place secrets in the repository or invitation. Port 443 alone does not imply TLS. Production TURN fallback has not yet been tested with authorized credentials.
 
-See the [architecture/security notes](docs/p2premote/ARCHITECTURE.md), [signaling protocol](docs/p2premote/SIGNALING.md), [original README](docs/p2premote/TAILREMOTE-X11-README.md), [license](LICENSE) and [dependency notes](docs/p2premote/DEPENDENCIES.md).
+## Building
 
-Only prototype CI is active. Original workflows are archived to prevent inherited TailRemote synchronization or releases in this independent repository. The original checkout, installed services and production MiroTalk configuration are separate from this project.
+Requires Go 1.26, a C compiler, CMake, pkg-config and native libraries. The [desktop workflow](.github/workflows/desktop.yml) lists exact Ubuntu 24.04 build dependencies. Build natively on each architecture: the `c-shared` bridge requires CGO and destination libraries. Only the standalone proof of concept supports CGO-free cross compilation.
+
+```sh
+(cd poc && go test -race -timeout=90s ./... && go vet ./...)
+node --test tests/*.test.mjs
+scripts/build-p2premote.sh
+```
+
+The build also runs CTest and produces `dist/p2pRemote-linux-<arch>.tar.gz` containing binaries, viewer, licenses, source revision and checksums. CI builds AMD64 and ARM64. No additional JavaScript dependencies or dedicated signaling service. The small Socket.IO client implements only MiroTalk's required subset.
+
+## Documentation and license
+
+- [Architecture and authentication](docs/p2premote/ARCHITECTURE.md), [security](SECURITY.md).
+- [MiroTalk protocol](docs/p2premote/SIGNALING.md), [validation](docs/p2premote/VALIDATION.md).
+- [Go↔Go prototype and WAN procedure](docs/p2premote/POC.md).
+- [Original README](docs/p2premote/TAILREMOTE-X11-README.md), [license](LICENSE), [dependencies](docs/p2premote/DEPENDENCIES.md).
+
+Not all inherited native features have been retested on this transport. Original automatic updates and direct/VPN listeners are disabled in p2pRemote mode. Historical macOS/Windows sources remain available, but are not supported Pion distributions. The UI's **Source · AGPL-3.0** link provides corresponding source access; modified deployments must comply with the license.

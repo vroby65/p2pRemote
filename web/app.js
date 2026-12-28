@@ -1,3 +1,4 @@
+import { displayURL, requestedDisplay } from './p2p/routes.js';
 import { api, readStorage, writeStorage } from './api.js';
 import { setAudioOffer } from './codec.js';
 import { resolveOfferMaxSize, sameOfferMaxSize, viewerMatchTarget } from './display-mode.js';
@@ -5,7 +6,7 @@ import { installDisplaySwitcher } from './display-switcher.js';
 import { initLanguage, onLanguageChange, t } from './i18n.js';
 import { createZoom, createDesktopView } from './zoom.js';
 import { installInput } from './input.js';
-import { installTransfer } from './transfer.js';
+import { installTransfer } from './transfer.js?v=0.2.0-dl3';
 import { installMobileUI } from './mobile-ui.js';
 import { installPanels } from './panels.js';
 import { $, initOverlay } from './overlay.js';
@@ -333,10 +334,7 @@ function startViewer() {
         $('reconnect').hidden = true;
         return;
       }
-      const routeID =
-        location.pathname.split('/')[1] === 'display'
-          ? decodeURIComponent(location.pathname.split('/')[2] || '')
-          : null;
+      const routeID = requestedDisplay();
       const id = routeID ?? readStorage('localStorage', 'tailremote.lastDisplay');
       let next = host.displays.find((d) => d.id === id);
       const fellBackFromRoute = Boolean(routeID && !next);
@@ -348,7 +346,7 @@ function startViewer() {
         return;
       }
       if (fellBackFromRoute) {
-        history.replaceState(null, '', '/display/' + encodeURIComponent(next.id));
+        history.replaceState(null, '', displayURL(next.id));
       }
       await selectDisplay(next, false, generation);
     } catch (error) {
@@ -402,13 +400,13 @@ function startViewer() {
     if (prefs.codec !== 'auto' && !hostCodecs.includes(prefs.codec)) prefs.codec = 'auto';
     save();
     writeStorage('localStorage', 'tailremote.lastDisplay', display.id);
-    const path = '/display/' + encodeURIComponent(display.id) + location.search;
+    const path = displayURL(display.id);
     if (push) history.pushState(null, '', path);
-    else if (location.pathname !== path) history.replaceState(null, '', path);
+    else if (location.pathname + location.search + location.hash !== path) history.replaceState(null, '', path);
     document.title =
       host.displays.length > 1
-        ? host.name + ' · ' + display.name + ' · TailRemote'
-        : host.name + ' · TailRemote';
+        ? host.name + ' · ' + display.name + ' · p2pRemote'
+        : host.name + ' · p2pRemote';
     if (!touchViewer) zoom.setViewMode(prefs.view);
     setLabel('displayButton', display.name);
     $('displayButton').title = t('toolbar.displayTitle');
@@ -475,7 +473,7 @@ function startViewer() {
         } else {
           const fallback = status.displays.find((d) => d.primary) || status.displays[0];
           if (fallback) {
-            history.replaceState(null, '', '/display/' + encodeURIComponent(fallback.id));
+            history.replaceState(null, '', displayURL(fallback.id));
             await selectDisplay(fallback, false, beginSelection(), false);
           } else {
             panels?.closePanel();

@@ -309,6 +309,12 @@ static void cleanup_idle_virtual_display(tr_host_t *host) {
 }
 
 static uint64_t run_update_check(tr_host_t *host, uint64_t now) {
+#ifdef P2PREMOTE_PION
+    pthread_mutex_lock(&host->mu);
+    host->update_checked_ms = now;
+    pthread_mutex_unlock(&host->mu);
+    return now + 6ULL * 3600ULL * 1000ULL;
+#else
     pthread_mutex_lock(&host->mu);
     tr_update_info_t info = host->update;
     uint64_t checked = host->update_checked_ms;
@@ -338,6 +344,7 @@ static uint64_t run_update_check(tr_host_t *host, uint64_t now) {
         (void)tr_omarchy_notify("TailRemote update available", body);
     }
     return now + 6ULL * 3600ULL * 1000ULL;
+#endif
 }
 
 static void *reaper_thread_main(void *arg) {

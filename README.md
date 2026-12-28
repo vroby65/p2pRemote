@@ -1,67 +1,46 @@
 # p2pRemote
 
-[English](README.en.md)
+[English](README.en.md) · [Sorgente](https://github.com/vroby65/p2pRemote)
 
-Progetto indipendente derivato da [TailRemoteX11](https://github.com/iamcheyan/tailremotex11), a sua volta basato su [TailRemote](https://github.com/LewisOrton/tailremote). Licenza **AGPL-3.0**, avvisi e storia originali conservati.
+Accesso remoto Linux da **browser puro**, anche su telefono/tablet, con Pion WebRTC per Go. Fork indipendente di [TailRemoteX11](https://github.com/iamcheyan/tailremotex11) e [TailRemote](https://github.com/LewisOrton/tailremote), con interfaccia e cattura/input/audio/clipboard/file riutilizzati. Licenza **AGPL-3.0**, storia e copyright originali conservati.
 
-**Stato: fase 1, proof of concept.** I programmi Go in `poc/` scambiano testo su un WebRTC DataChannel Pion, tramite il signaling Socket.IO di un server MiroTalk P2P esistente. Non forniscono ancora accesso al desktop. I sorgenti C e il viewer originali sono conservati per la fase successiva; eseguirli avvia il prodotto originale, ancora dipendente dal suo modello di rete e autenticazione.
+**Versione sperimentale 0.2.0.** Connessione ICE/STUN senza VPN né port forwarding; TURN opzionale per i NAT/firewall che impediscono il percorso diretto. MiroTalk P2P serve solo per il signaling. Nessuna modifica alla sua configurazione di produzione. La stanza non autorizza l’accesso: host e browser verificano reciprocamente chiavi Ed25519 abbinate fuori banda.
 
-**Prova WAN IPv4 riuscita il 28 dicembre 2026:** due reti reali diverse, candidati srflx, dati diretti senza TURN, autenticazione reciproca e uscita 0 su entrambi i peer. La fase 2 può ora procedere verso il viewer da browser puro. L’integrazione desktop non è ancora implementata. Una prova locale o due namespace di rete non bastano a validare il NAT traversal su Internet. Esiti e limiti devono essere registrati in [VALIDATION.md](docs/p2premote/VALIDATION.md).
+La prova IPv4 WAN Go↔Go è riuscita fra due reti reali diverse, con candidati srflx e nessun TURN. L’integrazione browser è collaudata separatamente in ambiente locale: non equivale a una prova desktop WAN o su tutti i telefoni. Vedere [esiti e limiti](docs/p2premote/VALIDATION.md).
 
-## Compilazione e test
+## Avvio
 
-Richiede Go 1.26 e accesso al proxy dei moduli al primo avvio. Nessuna dipendenza C per il prototipo.
-
-```sh
-cd poc
-go test -race -timeout=90s ./...
-go vet ./...
-mkdir -p bin
-for name in p2p-keygen p2p-listen p2p-send; do
-  CGO_ENABLED=0 go build -trimpath -o "bin/$name" "./cmd/$name"
-done
-```
-
-Il controllo di regressione `poc/scripts/check-mirotalk.sh https://mirotalk.example.org` usa due processi locali con un server autorizzato; richiede i binari in `poc/bin/linux-<arch>/` e verifica anche la chiusura ordinata dei due peer. Non dimostra il NAT traversal WAN.
-
-Per ARM64 usare `GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build ...`; per AMD64 `GOARCH=amd64`. Le compilazioni riguardano il prototipo, non l'host grafico originale.
-
-## Prova fra due computer
-
-Sul computer A e sul computer B, generare identità **distinte**:
+Usare il pacchetto della propria architettura Linux AMD64/ARM64 oppure [compilare dai sorgenti](#compilazione). Conservare insieme `p2pRemote`, `p2premote-native`, `libpion-tailrtc.so` e `web/`. Avviare nella sessione grafica dell’utente, senza root. Il backend conserva i requisiti nativi TailRemote: X11 è il percorso collaudato, audio PipeWire/PulseAudio e codec di sistema. Non viene installato alcun servizio automaticamente.
 
 ```sh
-umask 077
-./bin/p2p-keygen -cert identity.pem -key identity.key
+./p2pRemote init -signal https://mirotalk.example.org -viewer https://viewer.example.org/p2pRemote/
+./p2pRemote start
 ```
 
-Scambiare i soli `identity.pem` tramite un canale fidato (per esempio SSH verificato), salvando quello dell'altro computer come `peer.pem`. Non ottenere questo certificato dalla stanza MiroTalk. La chiave `.key` resta privata e non va inviata a terzi. I certificati durano un anno; il rinnovo richiede un nuovo scambio fidato.
+Il server MiroTalk deve essere autorizzato e compatibile con il [protocollo documentato](docs/p2premote/SIGNALING.md). Il viewer è la cartella `web/` pubblicata su un origin HTTPS fidato; funziona anche sotto un percorso. Non servono API o processi Go sul telefono. Per sviluppo è ammesso HTTP su localhost. Il valore predefinito `https://vroby65.github.io/p2pRemote/` richiede che il deployment Pages sia disponibile; è sempre possibile indicare il proprio hosting statico.
 
-Scegliere una stanza dedicata e lo stesso origin HTTPS. Su B:
+1. Aprire nel browser il collegamento stampato dall’host, ricevuto tramite un canale fidato: contiene il pin pubblico dell’host nel frammento URL.
+2. Il browser mostra il proprio codice pubblico. Controllarlo sul dispositivo desiderato e autorizzarlo dal terminale dell’host:
 
-```sh
-./bin/p2p-listen -signal https://mirotalk.example.org -room p2premote-test \
-  -cert identity.pem -key identity.key -peer-cert peer.pem \
-  -once -duration 15m -require-wan -ipv4
-```
+   ```sh
+   ./p2pRemote pair CODICE_PUBBLICO_DEL_BROWSER
+   ```
 
-Su A, collegato a una **rete Internet diversa**:
+3. Premere **Riprova**, oppure attendere la riconnessione. Il codice non è una password: autorizzare soltanto browser conosciuti, mai un codice fornito da uno sconosciuto nella stanza.
 
-```sh
-./bin/p2p-send -signal https://mirotalk.example.org -room p2premote-test \
-  -cert identity.pem -key identity.key -peer-cert peer.pem \
-  -once -duration 15m -require-wan -ipv4 -message 'prova p2pRemote'
-```
+Il profilo browser conserva una chiave privata non esportabile in IndexedDB. Ogni telefono/browser/profilo va abbinato separatamente. La navigazione privata o la cancellazione dei dati del sito richiedono un nuovo abbinamento. Servono WebRTC, Web Crypto Ed25519 e contesto sicuro; i browser meno recenti possono non supportarli. Il download in streaming richiede Service Worker e autorizzazione del browser al download.
 
-`-require-wan` implica `-require-direct`: occorrono una mappatura pubblica locale/STUN e un candidato remoto pubblico distinti, senza candidati relay. Un candidato locale host privato è ammesso solo se lo stesso socket ha una mappatura STUN pubblica registrata. È una verifica volutamente restrittiva, che può rifiutare connessioni dirette valide; non è una dimostrazione universale della topologia. Documentare separatamente le due reti usate e l'assenza di VPN/port forwarding. `-ipv4` limita i candidati a UDP/IPv4 per verificare il NAT traversal IPv4. Per una prova LAN usare `-require-direct` al posto di `-require-wan`.
+La configurazione privata è in `~/.config/p2pRemote/`: `config.json`, `identity.pem`, `identity.key`, `authorized.json`, `runtime/`. Per cambiarla usare `-config-dir DIR` **prima** del sottocomando. `link` ristampa l’invito. Per revocare un browser rimuovere il suo codice da `authorized.json`: le richieste sono ricontrollate e il keepalive chiude anche le sessioni media entro circa 5 secondi. Tenere l’orologio sincronizzato. Una sola sessione viewer è attiva per host; un nuovo browser autorizzato sostituisce il precedente.
 
-Il log `authenticated_path` riporta modalità, tipi, indirizzi, porte e protocollo della coppia ICE selezionata dopo mTLS. `proof_complete` e codice di uscita 0 su entrambi attestano l'eco autenticata. Senza TURN configurato non viene contattato alcun relay, anche se MiroTalk ne propone uno. I log contengono indirizzi IP: conservarli privatamente e pubblicare soltanto un resoconto anonimizzato.
+## Trasporto e stato
 
-In background usare un gestore di processi, per esempio `systemd-run --user`, con log persistente e notifica desktop basata sul reale codice di uscita. Durante il cambio rete il programma riprova il signaling e ricrea la PeerConnection; l'attesa complessiva è limitata da `-duration`.
+Le API e i file passano su DataChannel affidabili e cifrati; input/clipboard riusano i canali originali, video H264/H265 e audio Opus usano tracce WebRTC. L’SDP iniziale è firmato JWS EdDSA e verificato prima di aprire il trasporto. Le successive offerte media viaggiano solo nelle API autenticate. Il listener C è sul solo loopback `127.0.0.1:7446`, protetto da una capacità privata; non va pubblicato con un proxy.
+
+L’indicatore distingue **API** e **Desktop**, ciascuno con `LAN`, `P2P diretta`, `TURN relay` o attesa ICE. LAN è un’euristica basata su indirizzi privati, non una prova topologica. Keepalive ogni 5 secondi, timeout 15 secondi e riconnessione automatica; i file interrotti non vengono ripresi automaticamente. La perdita del signaling non interrompe da sola un canale dati funzionante.
 
 ## TURN opzionale
 
-Le credenziali autorizzate devono essere fornite **su ciascun peer** tramite ambiente; non salvarle nel repository o negli argomenti della riga di comando:
+L’host usa solo credenziali autorizzate fornite tramite ambiente:
 
 ```text
 P2PREMOTE_TURN_URL
@@ -69,14 +48,25 @@ P2PREMOTE_TURN_USERNAME
 P2PREMOTE_TURN_PASSWORD
 ```
 
-URL secondo lo standard, per esempio `turn:relay.example.org:443?transport=tcp` o `turns:relay.example.org:443?transport=tcp`, secondo il servizio autorizzato. La sola porta 443 non implica TLS. Con credenziali esplicite, il criterio predefinito `all` consente la selezione ICE diretta o relay. `-ice-policy relay` forza una prova TURN separata e non è compatibile con `-require-direct`/`-require-wan`. Una connessione P2P non è garantita con tutti i NAT/firewall; TURN è necessario in alcuni casi.
+Per esempio URL `turns:relay.example.org:443?transport=tcp`, secondo il provider. Il browser può inserire le proprie credenziali nella sezione TURN dell’abbinamento; restano in memoria. Dopo l’autenticazione, le impostazioni ICE dell’host sono usate per la connessione media. Non vengono usate le credenziali proposte da MiroTalk. Non inserire segreti nel repository o nel collegamento. La porta 443 da sola non significa TLS. Il fallback TURN non è ancora collaudato con credenziali di produzione.
 
-## Documentazione
+## Compilazione
 
-- [Architettura, sicurezza e punti di integrazione](docs/p2premote/ARCHITECTURE.md)
-- [Protocollo MiroTalk verificato](docs/p2premote/SIGNALING.md)
-- [Piano e registro di validazione](docs/p2premote/VALIDATION.md)
-- [README originale TailRemoteX11](docs/p2premote/TAILREMOTE-X11-README.md)
-- [Licenza](LICENSE), [dipendenze originali](THIRD_PARTY_LICENSES.md), [dipendenze Go](docs/p2premote/DEPENDENCIES.md)
+Richiede Go 1.26, compilatore C, CMake, pkg-config e dipendenze native. Su Ubuntu 24.04 la lista esatta è nel [workflow desktop](.github/workflows/desktop.yml). Compilare nativamente su ciascuna architettura: il ponte `c-shared` richiede CGO e le librerie della destinazione; il solo prototipo può essere cross compilato senza C.
 
-I workflow originali sono archiviati come documentazione per evitare sincronizzazioni o distribuzioni del prodotto TailRemote nel nuovo repository. Il solo workflow attivo verifica e compila il prototipo. Il repository originale, i servizi installati e la configurazione MiroTalk di produzione restano separati da questo progetto.
+```sh
+(cd poc && go test -race -timeout=90s ./... && go vet ./...)
+node --test tests/*.test.mjs
+scripts/build-p2premote.sh
+```
+
+Il comando esegue anche CTest e crea `dist/p2pRemote-linux-<arch>.tar.gz`, con binari, viewer, licenze, revisione sorgente e checksum. La CI costruisce AMD64 e ARM64. Nessuna dipendenza JavaScript aggiuntiva né servizio signaling dedicato. Il piccolo client Socket.IO gestisce soltanto il sottoinsieme MiroTalk necessario.
+
+## Documentazione e licenza
+
+- [Architettura e autenticazione](docs/p2premote/ARCHITECTURE.md), [sicurezza](SECURITY.md).
+- [Protocollo MiroTalk](docs/p2premote/SIGNALING.md), [collaudi](docs/p2premote/VALIDATION.md).
+- [Prototipo Go↔Go e prova WAN](docs/p2premote/POC.md).
+- [README originale](docs/p2premote/TAILREMOTE-X11-README.md), [licenza](LICENSE), [dipendenze](docs/p2premote/DEPENDENCIES.md).
+
+Le funzioni native ereditate non sono tutte ricollaudate sul nuovo trasporto. Aggiornamento automatico e listener diretto/VPN originali sono disabilitati nel percorso p2pRemote. macOS/Windows conservano i sorgenti storici e non sono distribuzioni Pion supportate. Il collegamento **Source · AGPL-3.0** nella UI permette di ottenere il sorgente: chi modifica e offre il servizio deve rispettare gli obblighi della licenza.

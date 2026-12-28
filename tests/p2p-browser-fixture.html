@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>p2pRemote integration fixture</title>
+<style>body{font:14px system-ui;margin:16px}label,button{margin:6px;display:inline-block}output{display:block;white-space:pre-wrap}iframe{width:100%;height:720px;border:1px solid #888}</style>
+<h1>p2pRemote integration fixture</h1>
+<label>Host directory (empty uses Downloads) <input id="folder" size="65"></label>
+<label>Fixture file <input id="file" type="file"></label>
+<label><input id="stage" type="checkbox"> Stage for clipboard</label>
+<button id="generate">Generate 1 MiB fixture</button>
+<button id="upload">Upload fixture</button>
+<button id="clipboard">Publish fixture on remote clipboard</button>
+<button id="worker">Check streaming download support</button>
+<button id="phone">Phone width</button><button id="desktop">Desktop width</button>
+<button id="audio">Analyze remote audio</button>
+<output id="result" role="status">Ready for a synthetic test file.</output>
+<label>Remote audio RMS <meter id="level" min="0" max="1" value="0"></meter><output id="rms">0</output></label>
+<iframe id="viewer" title="p2pRemote test viewer"></iframe>
+<script type="module">
+const viewer=document.querySelector('#viewer');
+viewer.src=new URL('./index.html?fixture='+Date.now()+location.hash,location.href).href;
+const result=document.querySelector('#result');
+document.querySelector('#phone').onclick=()=>viewer.style.width='390px';
+document.querySelector('#desktop').onclick=()=>viewer.style.width='100%';
+let uploaded, generated;
+document.querySelector('#worker').onclick=async()=>{
+ try{
+ const registration=await viewer.contentWindow.navigator.serviceWorker.getRegistration();
+ const controller=viewer.contentWindow.navigator.serviceWorker.controller;
+ result.textContent='WORKER '+JSON.stringify({scope:registration?.scope,active:registration?.active?.state,controlled:!!controller});
+ }catch(error){result.textContent='WORKER ERROR '+error.message}
+};
+document.querySelector("#generate").onclick=()=>{const bytes=new Uint8Array(1024*1024);for(let i=0;i<bytes.length;i++)bytes[i]=i&255;generated=new File([bytes],"p2pRemote-fixture-"+Date.now()+".bin",{type:"application/octet-stream"});result.textContent="Generated synthetic 1 MiB fixture"};
+const api=async()=>await viewer.contentWindow.p2pReady;
+document.querySelector('#upload').onclick=async()=>{
+ try{
+  const file=document.querySelector('#file').files[0]||generated;
+  if(!file)throw new Error('Choose a synthetic fixture file first');
+  const remote=await api();
+  const xhr=remote.uploadRequest();
+  xhr.open('POST','/api/files/upload');
+  xhr.setRequestHeader('X-Filename',encodeURIComponent(file.name));
+  const folder=document.querySelector('#folder').value.trim();
+  const stage=document.querySelector('#stage').checked;
+  xhr.setRequestHeader('X-Destination',stage?'clipboard':folder?'folder':'downloads');
+  if(stage)xhr.setRequestHeader('X-Transfer-Id','p2premote-fixture-'+Date.now());
+  if(folder)xhr.setRequestHeader('X-Destination-Path',folder);
+  xhr.upload.onprogress=e=>{result.textContent=`Uploading ${e.loaded}/${e.total}`};
+  xhr.onerror=()=>{result.textContent='UPLOAD FAIL: transport error'};
+  xhr.onabort=()=>{result.textContent='UPLOAD FAIL: aborted'};
+  xhr.onload=()=>{
+   if(xhr.status<200||xhr.status>=300){result.textContent='UPLOAD FAIL: '+xhr.status+' '+xhr.responseText;return}
+   uploaded=JSON.parse(xhr.responseText);
+   result.textContent='UPLOAD PASS: '+xhr.responseText;
+  };
+  xhr.send(new viewer.contentWindow.File([file],file.name,{type:file.type}));
+ }catch(error){result.textContent=error.message}
+};
+document.querySelector('#clipboard').onclick=async()=>{
+ try{
+  if(!uploaded?.path)throw new Error('Upload first');
+  const remote=await api();
+  if(!remote.fixtureInstrumented){remote.fixtureInstrumented=true;const fetchRemote=remote.fetch;remote.fetch=async(...args)=>{const response=await fetchRemote(...args);if(args[0].startsWith('/api/files/download')){const bytes=await response.clone().arrayBuffer();const digest=await crypto.subtle.digest('SHA-256',bytes);result.textContent='DOWNLOAD '+response.status+' bytes='+bytes.byteLength+' sha256='+Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');}return response;};}
+  const res=await remote.fetch('/api/clipboard',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({files:[uploaded.path]})});
+  result.textContent='CLIPBOARD '+res.status+': '+await res.text();
+ }catch(error){result.textContent=error.message}
+};
+document.querySelector('#audio').onclick=async()=>{
+ try{
+  const video=viewer.contentDocument.querySelector('#screen');
+  const context=new AudioContext();await context.resume();
+  const source=context.createMediaStreamSource(video.srcObject),analyser=context.createAnalyser(),mute=context.createGain();
+  mute.gain.value=0;source.connect(analyser);analyser.connect(mute);mute.connect(context.destination);
+  await video.play();
+  const data=new Float32Array(analyser.fftSize);let maximum=0;
+  const timer=setInterval(()=>{analyser.getFloatTimeDomainData(data);const rms=Math.sqrt(data.reduce((sum,value)=>sum+value*value,0)/data.length);maximum=Math.max(maximum,rms);document.querySelector('#level').value=rms;document.querySelector('#rms').textContent=String(maximum)},100);
+  setTimeout(()=>{clearInterval(timer);context.close();result.textContent=maximum>0.0001?'AUDIO PASS RMS '+maximum:'AUDIO FAIL: no samples'},20000);
+ }catch(error){result.textContent=error.message}
+};
+</script>

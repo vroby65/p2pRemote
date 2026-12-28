@@ -282,7 +282,8 @@ export function initSession({
       const preferences = videoPreferences();
       if (!preferences) return;
       const { effectiveCodec, preferHdr } = preferences;
-      const pc = new RTCPeerConnection({ iceServers: [] });
+      const pc = new RTCPeerConnection({ iceServers: window.p2pRemote?.iceServers || [] });
+      window.p2pRemote?.setMediaConnection(pc);
       const channel = pc.createDataChannel('input');
       channel.binaryType = 'arraybuffer';
       let inputFailed = false;

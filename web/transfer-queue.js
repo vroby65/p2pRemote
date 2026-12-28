@@ -40,7 +40,7 @@ function sendUploadXhr({ file, isDir = false, name = '', relPath, destination, d
       reject(Object.assign(new Error(t('transfer.cancelled')), { aborted: true }));
       return;
     }
-    const xhr = new XMLHttpRequest();
+    const xhr = window.p2pRemote?.uploadRequest ? window.p2pRemote.uploadRequest() : new XMLHttpRequest();
     if (onRegister) onRegister(xhr);
     let timedOut = false;
     let stallTimer = null;

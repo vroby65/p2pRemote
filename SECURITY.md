@@ -1,9 +1,13 @@
 # Security policy
 
-p2pRemote is currently a transport proof of concept, not a released remote desktop service. Only the Go programs in `poc/` use the new authentication model. The inherited desktop sources retain their original network and authentication behavior and have not been integrated with Pion.
+p2pRemote is experimental remote access software. A paired browser controls the graphical user's desktop, clipboard and permitted files. Do not expose the loopback companion through a reverse proxy.
 
-The prototype requires out-of-band exchange of authorized peer certificates and mutual TLS 1.3 inside the WebRTC DataChannel. Never authorize a peer using only a room name or a certificate obtained from the signaling room. Keep private keys local, protect TURN credentials and redact IP addresses in public test reports.
+The browser integration uses standard compact JWS EdDSA/Ed25519 to authenticate complete bootstrap SDP and its DTLS fingerprints. Host public pins and browser pairing codes must be exchanged through a trusted channel independent of MiroTalk. Media SDP is then exchanged only through the authenticated DataChannel API. Room knowledge alone never grants access. The Go↔Go prototype separately uses mutual TLS 1.3 inside its DataChannel.
 
-See [the architecture and security boundary](docs/p2premote/ARCHITECTURE.md). Signaling availability, compromised endpoints, certificates whose private keys are stolen and denial of service from unauthorized room participants are outside the protection provided by transport authentication.
+The host checks its private authorization list on each request and keepalive. Removing a key revokes its active sessions. Protect the host key and the trusted HTTPS viewer origin. A browser's non-exportable key does not protect against malicious code served by that origin. Transport authentication does not protect against endpoint compromise, denial of service or a host administrator's actions. Signaling can observe IP/SDP metadata and disrupt availability.
 
-Report p2pRemote-specific security issues to this repository's maintainer. Use GitHub private vulnerability reporting if available; otherwise request a private contact channel without publishing exploit details or secrets. Do not send p2pRemote issues to TailRemote or MiroTalk maintainers. The inherited TailRemoteX11 security policy is archived in `docs/p2premote/TAILREMOTE-X11-SECURITY.md` for source provenance.
+TURN credentials are opt-in and must never be committed, logged or embedded in invitations. MiroTalk-advertised credentials are ignored. Raw selected-pair test logs contain IP addresses: keep them private and publish anonymized evidence only.
+
+See the [architecture and security boundary](docs/p2premote/ARCHITECTURE.md) and [executed validation](docs/p2premote/VALIDATION.md). Not all inherited desktop features, mobile browsers, NAT combinations or TURN providers have been tested. There has been no independent security audit.
+
+Report p2pRemote-specific issues to this repository's maintainer. Use GitHub private vulnerability reporting if available; otherwise request a private contact channel without posting exploit details or secrets. Do not send p2pRemote issues to TailRemote or MiroTalk maintainers. The inherited policy is archived in `docs/p2premote/TAILREMOTE-X11-SECURITY.md` for provenance.

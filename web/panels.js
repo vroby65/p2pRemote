@@ -1,3 +1,4 @@
+import { displayURL } from './p2p/routes.js';
 import { api } from './api.js';
 import { displayModeControls, getDisplayModeVersion, resolveOfferMaxSize, viewerMatchTarget, windowsDisplayModes } from './display-mode.js';
 import { localizeError, onLanguageChange, t } from './i18n.js';
@@ -78,6 +79,7 @@ export function installPanels({
   const busyUpdate = () => ['downloading', 'verifying', 'installing'].includes(update?.state);
 
   function refreshUpdate(next) {
+    if (window.__p2pMode) next = null;
     update = next;
     const state = update?.state || 'available';
     updateButton.hidden = !update || !(update.available || ['available', 'downloading', 'verifying', 'installing', 'error'].includes(state));
@@ -249,7 +251,7 @@ export function installPanels({
                 const fallback = refreshed.displays.find((item) => item.primary) || refreshed.displays[0];
                 if (fallback) await selectDisplay(fallback, true);
                 else {
-                  history.replaceState(null, '', '/');
+                  history.replaceState(null, '', displayURL(null));
                   await load();
                 }
               }
@@ -262,7 +264,7 @@ export function installPanels({
         }
 
         const link = el('a', null, 'rowIconBtn');
-        link.href = '/display/' + encodeURIComponent(d.id);
+        link.href = displayURL(d.id);
         link.target = '_blank';
         link.rel = 'noopener';
         link.title = t('panel.openNewTab');
@@ -506,6 +508,13 @@ export function installPanels({
       getLatestRtcStats,
       closePanel,
     });
+    if (window.__p2pMode) {
+      const source = el('a', 'p2pRemote · Source (AGPL-3.0)');
+      source.href = 'https://github.com/vroby65/p2pRemote';
+      source.target = '_blank';
+      source.rel = 'noopener noreferrer';
+      content.append(source);
+    }
     syncDataSaverUi = streamPanel.syncDataSaverUi;
     disposeStream = streamPanel.dispose;
   };

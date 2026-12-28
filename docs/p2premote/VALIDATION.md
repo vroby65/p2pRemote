@@ -40,3 +40,26 @@ a7cbcef609b7f6e15d89ea08093f0c7a29464efdfbedbe53a2deb9bc94cf8ba6  p2p-listen lin
 ```
 
 Il collaudo dimostra la fattibilità per le due reti provate; non garantisce connessioni dirette con ogni NAT/firewall. TURN rimane un fallback configurabile ma non ancora collaudato con credenziali autorizzate. La scelta confermata per la fase 2 è un viewer da browser puro, anche mobile, senza client Go sul dispositivo del viewer.
+
+## Integrazione browser — ambiente isolato, 28 dicembre 2026
+
+Il gate Go↔Go precedente è stato completato prima dell’integrazione. Questi controlli desktop usano un host Linux X11/Xvfb isolato e Chrome su localhost sicuro, con signaling MiroTalk reale invariato. Non sono una seconda prova WAN desktop.
+
+| Controllo eseguito | Esito |
+|---|---|
+| Browser con chiave non autorizzata nella stanza | Offerta rifiutata, nessun accesso alle API |
+| Autorizzazione fuori banda del codice pubblico | Connessione browser riuscita, pin host verificato |
+| Video nativo H264 | Riproduzione effettiva 1280×720, media readyState 4 |
+| Mouse e tastiera WebRTC | Spostamento cursore e testo `abc` ricevuti nel terminale del desktop virtuale |
+| File sintetico, upload 1 MiB | 1.048.576 byte, SHA256 identico alla sorgente |
+| Staging clipboard file | Upload riuscito, clipboard nativa text/uri-list e notifica Download nel viewer |
+| Contenuto download tramite API DataChannel | HTTP 200, 1.048.576 byte, SHA256 `fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83` |
+| Destinazione upload nascosta non ammessa | HTTP 403, protezione nativa conservata |
+| Audio nativo → Opus → browser | Campioni reali ricevuti, AUDIO PASS, RMS massimo 0,386897; uscita di test isolata e silenziosa |
+| Worker download | Registrato/attivo e viewer controllato; instradamento al peer autenticato |
+
+Il controllo dell’hash del download usa una copia della risposta nel solo harness di test da 1 MiB; il prodotto mantiene il flusso con crediti, senza bufferizzare l’intero file. Il salvataggio finale nel gestore download del browser non è ancora confermato dall’automazione: nessun evento download osservato. Non equiparare il controllo dei byte ricevuti al collaudo del file salvato.
+
+Da completare separatamente: desktop browser fra reti WAN differenti, dispositivi mobili fisici, combinazioni NAT/firewall diverse, TURN con credenziali autorizzate e tutte le funzioni native ereditate. Nessun test può garantire il percorso diretto per ogni NAT.
+
+La revoca di un browser attivo è stata provata rimuovendo temporaneamente la sua chiave dal profilo isolato: chiusura del trasporto e del desktop, ritorno al pannello di autorizzazione. L’elenco è stato ripristinato dal test. Le suite native originali per CLI e updater non si applicano al companion Pion (comandi intenzionalmente disabilitati): un test dedicato verifica invece il rifiuto di gestione VPN/updater e listener diretto.

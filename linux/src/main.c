@@ -29,6 +29,11 @@
 #define TAILREMOTE_VERSION "2.0.0"
 #endif
 
+#ifdef P2PREMOTE_PION
+extern int p2p_start(void);
+extern void p2p_stop(void);
+#endif
+
 static volatile sig_atomic_t g_stop = 0;
 
 static void on_signal(int sig) {
@@ -520,6 +525,11 @@ static int cmd_up(int argc, char **argv) {
     tr_host_config_t cfg;
     memset(&cfg, 0, sizeof(cfg));
     cfg.port = 7442;
+#ifdef P2PREMOTE_PION
+    cfg.port = 7446;
+    cfg.no_serve = true;
+    cfg.allow_local_offer = true;
+#endif
     cfg.https_port = TR_TS_DEFAULT_HTTPS_PORT;
 
     char default_web[PATH_MAX];
@@ -562,6 +572,13 @@ static int cmd_up(int argc, char **argv) {
         }
     }
 
+#ifdef P2PREMOTE_PION
+    if (cfg.direct_mode) {
+        fprintf(stderr, "p2pRemote's native backend must remain on loopback.\n");
+        return 1;
+    }
+    cfg.no_serve = true;
+#endif
     signal(SIGPIPE, SIG_IGN);
     struct sigaction sa;
     memset(&sa, 0, sizeof(sa));
@@ -580,6 +597,12 @@ static int cmd_up(int argc, char **argv) {
         return 1;
     }
 
+#ifdef P2PREMOTE_PION
+    if (p2p_start() != 0) {
+        tr_host_destroy(host);
+        return 1;
+    }
+#endif
     printf("TailRemote %s running\n", TAILREMOTE_VERSION);
     printf("  Local HTTP: http://%s:%u\n",
            cfg.direct_mode ? "0.0.0.0" : "127.0.0.1",
@@ -597,6 +620,9 @@ static int cmd_up(int argc, char **argv) {
     }
 
     printf("\nShutting down TailRemote...\n");
+#ifdef P2PREMOTE_PION
+    p2p_stop();
+#endif
     tr_host_destroy(host);
     return 0;
 }
@@ -672,6 +698,14 @@ static int cmd_panel(int argc, char **argv) {
 }
 
 int main(int argc, char **argv) {
+#ifdef P2PREMOTE_PION
+    if (argc < 2 || (strcmp(argv[1], "up") != 0 &&
+        strcmp(argv[1], "--version") != 0 && strcmp(argv[1], "-v") != 0 &&
+        strcmp(argv[1], "--help") != 0 && strcmp(argv[1], "-h") != 0)) {
+        fprintf(stderr, "Use the p2pRemote launcher to manage this backend.\n");
+        return 2;
+    }
+#endif
     if (argc < 2) {
         const char *wl = getenv("WAYLAND_DISPLAY");
         if (!tr_capture_is_x11() && wl && wl[0] != '\0') {

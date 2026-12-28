@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: AGPL-3.0
+# Legacy management commands must never activate VPN/direct/update side effects.
+foreach(command start direct update stop status wake)
+  execute_process(COMMAND "${NATIVE}" "${command}" RESULT_VARIABLE result OUTPUT_VARIABLE out ERROR_VARIABLE err TIMEOUT 5)
+  if(NOT result EQUAL 2 OR NOT err MATCHES "p2pRemote launcher")
+    message(FATAL_ERROR "Native command ${command} was not rejected: ${result}: ${out} ${err}")
+  endif()
+endforeach()
+execute_process(COMMAND "${NATIVE}" up --direct RESULT_VARIABLE result ERROR_VARIABLE err TIMEOUT 5)
+if(NOT result EQUAL 1 OR NOT err MATCHES "loopback")
+  message(FATAL_ERROR "Direct listener was not rejected: ${result}: ${err}")
+endif()
+execute_process(COMMAND "${NATIVE}" RESULT_VARIABLE result ERROR_VARIABLE err TIMEOUT 5)
+if(NOT result EQUAL 2)
+  message(FATAL_ERROR "Bare native companion must require the launcher")
+endif()

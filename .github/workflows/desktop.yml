@@ -1,0 +1,47 @@
+name: Pion desktop Linux
+on:
+  push:
+    branches: [main, integration/browser]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: poc/go.mod
+          cache-dependency-path: poc/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake pkg-config \
+            libssl-dev libpam0g-dev libsystemd-dev libei-dev libwayland-dev wayland-protocols \
+            libpipewire-0.3-dev libx11-dev libxext-dev libxfixes-dev libxdamage-dev libxrandr-dev \
+            libxtst-dev libxss-dev libva-dev libdrm-dev libgbm-dev libx264-dev libopenh264-7 \
+            libxkbcommon0 xclip xvfb xauth xfwm4 xterm dbus-x11 thunar
+      - run: go test -race -timeout=90s ./...
+        working-directory: poc
+      - run: go vet ./...
+        working-directory: poc
+      - run: node --test tests/*.test.mjs
+      - run: scripts/build-p2premote.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p2pRemote-linux-${{ matrix.arch }}
+          path: dist/p2pRemote-linux-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
