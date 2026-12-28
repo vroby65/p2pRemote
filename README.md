@@ -6,7 +6,7 @@ Progetto indipendente derivato da [TailRemoteX11](https://github.com/iamcheyan/t
 
 **Stato: fase 1, proof of concept.** I programmi Go in `poc/` scambiano testo su un WebRTC DataChannel Pion, tramite il signaling Socket.IO di un server MiroTalk P2P esistente. Non forniscono ancora accesso al desktop. I sorgenti C e il viewer originali sono conservati per la fase successiva; eseguirli avvia il prodotto originale, ancora dipendente dal suo modello di rete e autenticazione.
 
-L'integrazione rimane sospesa fino a una prova riuscita e documentata fra due reti reali diverse. Una prova locale o due namespace di rete non bastano a validare il NAT traversal su Internet. Esiti e limiti devono essere registrati in [VALIDATION.md](docs/p2premote/VALIDATION.md).
+**Prova WAN IPv4 riuscita il 28 dicembre 2026:** due reti reali diverse, candidati srflx, dati diretti senza TURN, autenticazione reciproca e uscita 0 su entrambi i peer. La fase 2 può ora procedere verso il viewer da browser puro. L’integrazione desktop non è ancora implementata. Una prova locale o due namespace di rete non bastano a validare il NAT traversal su Internet. Esiti e limiti devono essere registrati in [VALIDATION.md](docs/p2premote/VALIDATION.md).
 
 ## Compilazione e test
 

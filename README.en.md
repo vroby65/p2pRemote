@@ -6,7 +6,7 @@ Independent derivative of [TailRemoteX11](https://github.com/iamcheyan/tailremot
 
 **Stage 1: proof of concept.** The Go programs in `poc/` exchange text over a Pion WebRTC DataChannel using an existing MiroTalk P2P Socket.IO signaling server. Desktop control is not integrated. Original C sources and the browser UI are retained for the next stage; running them still runs the original product and its network/authentication model.
 
-Full integration is gated on a documented real-world test between different Internet networks. LAN and simulated NAT tests do not satisfy that gate. See the [validation record](docs/p2premote/VALIDATION.md).
+**WAN IPv4 validation passed on December 28, 2026:** different real networks, srflx candidates, direct data without TURN, mutual authentication and exit code 0 on both peers. Stage 2 can now target a pure-browser viewer; desktop integration is not implemented yet. LAN and simulated NAT tests do not satisfy that gate. See the [validation record](docs/p2premote/VALIDATION.md).
 
 ## Build
 

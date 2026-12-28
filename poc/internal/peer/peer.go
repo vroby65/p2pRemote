@@ -350,6 +350,7 @@ func exchange(ctx context.Context, raw *stream, cfg Config, server bool, pc *web
 			return err
 		}
 	}
+	awaitingClose := false
 	ticker := time.NewTicker(5 * time.Second)
 	defer ticker.Stop()
 	for {
@@ -362,6 +363,10 @@ func exchange(ctx context.Context, raw *stream, cfg Config, server bool, pc *web
 			}
 		case event := <-incoming:
 			if event.err != nil {
+				if awaitingClose && errors.Is(event.err, io.EOF) {
+					log.Print("event=proof_complete")
+					return nil
+				}
 				if errors.Is(event.err, io.EOF) {
 					return errors.New("authenticated peer disconnected")
 				}
@@ -392,25 +397,29 @@ func exchange(ctx context.Context, raw *stream, cfg Config, server bool, pc *web
 				if cfg.Send {
 					return errors.New("unexpected done")
 				}
-				if err = send(message{Kind: "complete"}); err != nil {
-					return err
-				}
-				if cfg.Once {
-					if err = raw.drain(ctx); err != nil {
-						return err
-					}
-					log.Print("event=proof_complete")
-					return nil
-				}
+				err = send(message{Kind: "complete"})
 			case "complete":
 				if !cfg.Send || !cfg.Once {
 					return errors.New("unexpected completion")
 				}
-				if err = raw.drain(ctx); err != nil {
+				if err = send(message{Kind: "receipt"}); err != nil {
 					return err
 				}
+				awaitingClose = true
+			case "receipt":
+				if cfg.Send {
+					return errors.New("unexpected receipt")
+				}
+				// Receipt proves that our final application record arrived. TLS close_notify
+				// lets the sender distinguish clean completion from a transport failure.
+				_ = conn.CloseWrite()
+				_ = raw.drain(ctx) // cleanup after application delivery was acknowledged
 				log.Print("event=proof_complete")
-				return nil
+				if cfg.Once {
+					return nil
+				}
+				return errors.New("peer completed one-shot proof")
+
 			default:
 				return errors.New("unknown application message")
 			}

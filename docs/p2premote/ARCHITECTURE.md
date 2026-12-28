@@ -43,8 +43,13 @@ Base conservata: TailRemoteX11 commit `4f7dee6e76e13d3cbb41169e024362f6627f4889`
 
 Nessun ponte implementato nella fase 1. Un tunnel generico HTTP non risolve da solo i vincoli del WebRTC originale. Video e audio andranno trasportati come tracce WebRTC Pion, separati dal DataChannel per comandi, clipboard e file; una politica di autenticazione dovrà bloccare anche la pubblicazione delle tracce fino al completamento dell'autenticazione. Il browser non offre `crypto/tls` su DataChannel: l'attuale PoC Go↔Go non dimostra l'autenticazione browser↔host. Prima dell'integrazione scegliere e documentare un protocollo standard disponibile anche nel browser, oppure un client/ponte locale autenticato. Non riutilizzare implicitamente il modello di fiducia del server MiroTalk.
 
-## Gate della fase 2
+## Gate della fase 2 — superato per le reti collaudate
 
 Occorrono log completi di entrambi i peer su reti diverse, eco autenticata riuscita, candidati selezionati senza relay e configurazione senza TURN. Per dimostrare hole punching IPv4 serve anche una prova con percorso IPv4 `srflx`/`prflx`; IPv6 da solo non basta. Registrare limiti del NAT e del firewall; nessun successo deve essere esteso a combinazioni di NAT non testate.
 
 Solo dopo questo esito si procede all'integrazione con l'interfaccia TailRemote. Il collaudo desktop, le build dell'host grafico e la distribuzione finale appartengono alle fasi 2 e 3.
+
+
+## Decisione per il viewer
+
+L'utente ha scelto il browser puro, anche da telefono/tablet. Non richiedere un agente Go sul viewer. Il mTLS dentro il DataChannel validato tra due programmi Go non è disponibile nelle API WebRTC dei browser: non dichiararlo riutilizzabile senza un adattamento. Prima di abilitare API, input o pubblicazione di tracce, definire e verificare una mutua autenticazione web che vincoli le identità autorizzate ai fingerprint DTLS effettivi. La stanza rimane solo un punto d'incontro.

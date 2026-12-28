@@ -9,13 +9,34 @@ Non dichiarare conclusa la fase 1 sulla base della sola compilazione o di una pr
 | Test Go, race detector, vet | Riusciti il 28 dicembre 2026 |
 | Compilazione prototipo Linux AMD64/ARM64 | Riuscita il 28 dicembre 2026 |
 | Due client Go con signaling MiroTalk reale | Eco autenticata locale IPv4 e uscita 0 di entrambi riuscite il 28 dicembre 2026; non valida ancora la prova WAN |
-| Computer su reti diverse, senza VPN e port forwarding | In attesa del passaggio del secondo computer all'hotspot |
-| Percorso diretto senza TURN | Da verificare con coppia ICE selezionata e nessun TURN configurato |
-| Hole punching IPv4 fra NAT distinti | Da verificare separatamente da un eventuale percorso IPv6 |
+| Computer su reti diverse, senza VPN e port forwarding | Riuscita il 28 dicembre 2026: desktop su rete domestica, portatile su hotspot con soli dati mobili |
+| Percorso diretto senza TURN | Riuscito: UDP/IPv4, srflx ↔ srflx, indirizzi pubblici distinti, TURN non configurato |
+| Hole punching IPv4 fra NAT distinti | Riuscito con -ipv4 su entrambi i programmi |
 | TURN con credenziali autorizzate | Non provato; nessuna credenziale inclusa |
-| Riconnessione dopo perdita rete | Implementata, da provare con cambio rete reale |
+| Riconnessione dopo perdita rete | Osservati tentativi automatici durante i cambi Wi-Fi/hotspot; connessione finale riuscita |
 | Desktop, input, audio, clipboard e file | Non integrati: fase 2 subordinata al gate |
 
 Per ogni prova registrare revisione, versioni, data UTC, architetture, tipo delle due reti, assenza di VPN/port forwarding, URL signaling (se pubblicabile), flag ICE, esito di entrambi i programmi e `authenticated_path` anonimizzato. Conservare log grezzi e identità fuori dal repository. In caso di timeout distinguere errore WSS, gathering ICE, connessione ICE e mTLS. Un NAT simmetrico o un firewall restrittivo può richiedere TURN.
 
 Non inserire IP dei dispositivi, certificati o chiavi personali nel resoconto pubblico.
+
+## Collaudo WAN finale — 28 dicembre 2026
+
+**Fase 1 validata.** Il desktop Linux AMD64 è rimasto sulla rete domestica; il portatile Linux AMD64 è stato collegato a un hotspot cellulare, dopo aver disattivato la Wi-Fi del telefono. Nessuna VPN NetworkManager attiva rilevata durante la preparazione, nessun port forwarding aggiunto o configurazione MiroTalk modificata. Entrambi i runner rimuovevano dall'ambiente tutte le variabili TURN.
+
+Alle **12:42:04 UTC** entrambi i peer hanno registrato un percorso `P2P direct`, `protocol=udp`, `local_type=srflx`, `remote_type=srflx`, con indirizzi IPv4 pubblici distinti e autenticazione `mutual_tls=true`. Messaggio ed eco: 34 byte. Il mittente ha registrato `proof_complete` alle 12:42:05 UTC; il ricevente alle 12:42:10 UTC. **Entrambi i processi hanno terminato con codice 0**, entrambi i file di risultato riportano `COMPLETATO`. Log acquisiti da entrambi i dispositivi via SSH noto dopo il rientro del portatile in LAN; indirizzi e certificati esclusi da questo resoconto pubblico.
+
+Le prove precedenti hanno evidenziato due casi corretti prima del collaudo finale: rifiuto di LAN/hairpin con medesimo indirizzo pubblico, e chiusura prematura dopo l'ultimo messaggio. La versione finale usa ricevuta applicativa e chiusura TLS riconoscibile. Una mappatura STUN dello stesso socket locale può essere usata per validare un candidato host locale privato; non basta conoscere il tipo di candidato per stabilire la topologia.
+
+Il server notifiche del portatile ha restituito un errore D-Bus al termine: il popup non è stato mostrato, ma esito su disco e codice di uscita sono stati verificati direttamente. Questo problema del desktop non altera il collaudo del trasporto.
+
+SHA-256 delle evidenze private (i file grezzi non sono pubblicati):
+
+```text
+8f755cd377c87ce6892d41653e44544c72b79a463a63e82362bd40d892d18c25  sender log
+ca372d51c6318b1cbc5e085a841ea643839e5d2da2f73e3b8fb2c97a2261d6f5  receiver log
+2ea4cdd0e567ca9a76883de7e774482c4c527c11bc7f70d6f9535690a536f7c5  p2p-send linux-amd64
+a7cbcef609b7f6e15d89ea08093f0c7a29464efdfbedbe53a2deb9bc94cf8ba6  p2p-listen linux-amd64
+```
+
+Il collaudo dimostra la fattibilità per le due reti provate; non garantisce connessioni dirette con ogni NAT/firewall. TURN rimane un fallback configurabile ma non ancora collaudato con credenziali autorizzate. La scelta confermata per la fase 2 è un viewer da browser puro, anche mobile, senza client Go sul dispositivo del viewer.
