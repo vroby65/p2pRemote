@@ -1,39 +1,23 @@
-# Compatibilità MiroTalk P2P
+# MiroTalk P2P compatibility
 
-Verifica iniziale: 28 dicembre 2026. Sorgente realmente in esecuzione letto via SSH, senza modifiche: `app/src/server.js`, working directory del servizio MiroTalk. Dipendenza Socket.IO dichiarata `^4.7.5`. Il deploy attivo non è un checkout Git: nessun hash upstream attribuito per deduzione. Non confonderlo con un altro checkout presente sul server.
+Verified on 28 December 2026 against the active production deployment, without modification. The active source declared Socket.IO `^4.7.5`; the deployment is not a Git checkout, so no upstream commit is asserted.
 
-Confermati sull'endpoint HTTPS di produzione:
+- Engine.IO 4 with WebSocket transport; HTTP polling returns `400 Transport unknown` as expected.
+- WSS upgrade, Engine.IO OPEN and Socket.IO CONNECT succeeded. OPEN advertises ping every 25 seconds and timeout 20 seconds.
 
-- Engine.IO 4, `transport=websocket`; `transports: ['websocket']` nel sorgente attivo.
-- Il polling HTTP restituisce `400 Transport unknown`: comportamento previsto, non incompatibilità.
-- Upgrade WSS, pacchetto OPEN e CONNECT Socket.IO riusciti.
-- OPEN annuncia ping ogni 25 s e timeout 20 s.
+## Wire protocol
 
-La validazione di due client completi è registrata separatamente in [VALIDATION.md](VALIDATION.md).
+1. `GET /socket.io/?EIO=4&transport=websocket` over verified WSS.
+2. Server sends `0{...}`; client sends `40`; server returns `40{...}`.
+3. Events use `42["name",{...}]`; Engine.IO ping `2...` receives pong `3...` with the same payload.
+4. `join` includes channel, channel_password, peer_uuid, peer_name, peer_info and audio/video/status flags. peer_info is required even for non-media peers.
+5. `addPeer` supplies peer_id, should_create_offer, peers and iceServers. The prototype uses the first two fields; advertised ICE credentials are intentionally ignored.
+6. `relaySDP` conveys peer_id and session_description; the recipient receives `sessionDescription` with the sender ID.
+7. Non-trickle ICE collects candidates into SDP, so relayICE/iceCandidate events are not needed.
+8. removePeer causes session reconstruction; unauthorized or roomIsLocked prevents joining. Authenticated MiroTalk deployments would require an authorized token; these controls are not bypassed.
 
-## Wire protocol usato
+The browser sends a session_description object with type "offer", empty sdp and a compact JWS in the p2pRemote field. The host returns type "answer" in the same format. Actual SDP is in the verified signed payload. Browser is the offerer regardless of should_create_offer. Host key IDs, not temporary Socket.IO IDs, identify peers. Media negotiation takes place via the authenticated DataChannel. Use a dedicated room; standard MiroTalk clients do not handle this application payload.
 
-1. `GET /socket.io/?EIO=4&transport=websocket` tramite WSS verificato.
-2. Server invia `0{...}` (Engine.IO OPEN); client invia `40`; server risponde `40{...}` (Socket.IO CONNECT).
-3. Eventi JSON: `42["nome",{...}]`. Ping Engine.IO `2...` riceve pong `3...` con lo stesso payload.
-4. `join`: `channel`, `channel_password`, `peer_uuid`, `peer_name`, oggetto `peer_info` e flag audio/video/stati. Il server destruttura `peer_info`: va fornito anche per un peer senza media.
-5. `addPeer`: `peer_id`, `should_create_offer`, `peers`, `iceServers`. Il nuovo partecipante crea l'offerta; quello già presente attende. Il prototipo usa solo i primi due campi e ignora deliberatamente i server ICE annunciati.
-6. `relaySDP`: `peer_id`, `session_description` con `type` e `sdp`. Il destinatario riceve `sessionDescription` con gli stessi campi; l'identificativo è sostituito dal server con quello del mittente.
-7. Il server offre anche `relayICE` → `iceCandidate`. Il prototipo usa **non-trickle ICE**: aspetta la raccolta completa e trasmette i candidati dentro SDP, quindi non richiede questo evento.
-8. `removePeer` provoca la ricostruzione della sessione; `unauthorized` e `roomIsLocked` impediscono l'ingresso. Un server con autenticazione MiroTalk obbligatoria richiederebbe un ulteriore token autorizzato: il prototipo non aggira tali controlli.
+No real meeting rooms, webcam, microphone, chat, whiteboard or administrative configuration are used by the signaling client. The service may log IP/room/SDP metadata. MiroTalk is not a standardized signaling API; compatibility is deployment-dependent. Admission restrictions still apply. A separate minimal signaling service is an unimplemented alternative if required. Do not change production MiroTalk for this client.
 
-Non servono modifiche al server. Non sono usati stanze reali, webcam, microfono, chat, whiteboard o configurazione amministrativa. Il server può comunque registrare nei propri log i metadati della stanza di prova, gli IP e l'SDP, come per i client ordinari.
-
-## Vincoli e alternativa da valutare solo se necessario
-
-Il protocollo applicativo MiroTalk non è un'API standard di signaling WebRTC e può cambiare; limitare le versioni supportate a quelle provate. Le restrizioni geografiche della produzione si applicano anche al WSS: un hotspot con uscita fuori dall'area ammessa può essere rifiutato, senza relazione con ICE.
-
-Qualora gli eventi o le politiche di ammissione rendessero il prototipo non utilizzabile, fermare l'integrazione e documentare l'errore effettivo. Alternativa proposta, **non installata**: un piccolo servizio HTTPS/WebSocket separato che abbini due peer per stanza e inoltri solo offerte/risposte/candidati con limiti di dimensione e timeout. L'autenticazione reciproca rimarrebbe fuori dalla fiducia del signaling. Non modificare la produzione MiroTalk per adattarla al client.
-
-Riferimenti: [MiroTalk P2P](https://github.com/miroslavpejic85/mirotalk), [Engine.IO protocol](https://socket.io/docs/v4/engine-io-protocol/), [Socket.IO protocol](https://socket.io/docs/v4/socket-io-protocol/), [Pion WebRTC](https://pkg.go.dev/github.com/pion/webrtc/v4).
-
-## Integrazione browser
-
-Il server inoltra integralmente l’oggetto `session_description`, senza limitarlo a `type`/`sdp`. Il bootstrap browser usa `{type:"offer",sdp:"",p2pRemote:"<JWS compatto>"}` e l’host risponde nello stesso formato con `type:"answer"`. L’SDP effettivo è nella busta JWS firmata. Il browser assume il ruolo offerer indipendentemente da `should_create_offer`; l’host attende soltanto offerte autorizzate. Non richiede nuovi eventi o modifiche al server. Usare una stanza dedicata: i client MiroTalk standard non interpretano questo payload applicativo.
-
-La firma include gli identificativi delle chiavi abbinate, non gli ID Socket.IO temporanei. Gli ID del signaling servono solo per instradare i messaggi; non costituiscono identità fidate. L’SDP della connessione media successiva passa nell’API su DataChannel autenticato, senza ulteriori messaggi MiroTalk.
+See [MiroTalk](https://github.com/miroslavpejic85/mirotalk), [Engine.IO protocol](https://socket.io/docs/v4/engine-io-protocol/), [Socket.IO protocol](https://socket.io/docs/v4/socket-io-protocol/) and [Pion WebRTC](https://pkg.go.dev/github.com/pion/webrtc/v4).

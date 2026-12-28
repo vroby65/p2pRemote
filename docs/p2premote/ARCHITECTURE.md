@@ -1,77 +1,68 @@
-# Architettura p2pRemote
+# p2pRemote architecture
 
-Il gate del prototipo è stato superato con una prova IPv4 diretta fra reti reali diverse, documentata in [VALIDATION.md](VALIDATION.md). L’implementazione desktop sperimentale usa un viewer da browser puro. Il repository originale TailRemoteX11 e MiroTalk in produzione non vengono modificati.
+A direct IPv4 Go-to-Go test across two real networks succeeded. See [validation](VALIDATION.md) for what has and has not been tested. The desktop implementation operates through a regular HTTPS browser. The original TailRemoteX11 repository and production MiroTalk service are unchanged.
 
 ```mermaid
 flowchart LR
-    V[Browser HTTPS: UI TailRemote + Web Crypto] <-->|WSS Socket.IO: SDP firmato JWS| M[MiroTalk P2P esistente]
-    H[Go: gateway + Pion] <-->|WSS Socket.IO| M
-    V <-->|ICE + STUN: scoperta NAT| S[STUN]
+    V[HTTPS browser: viewer + Web Crypto] <-->|WSS Socket.IO: JWS SDP| M[Existing MiroTalk P2P]
+    H[Go gateway + Pion] <-->|WSS Socket.IO| M
+    V <-->|ICE + STUN| S[STUN]
     H <-->|ICE + STUN| S
-    V <-->|DTLS / SCTP: controllo e API/file| H
+    V <-->|DTLS / SCTP: control and APIs/files| H
     V <-->|DTLS-SRTP: H264/H265 + Opus| H
-    H <-->|ABI TailRTC c-shared| C[Host C: cattura, input, clipboard, file]
-    H <-->|HTTP loopback con capacità privata| C
-    V <-.->|fallback cifrato, credenziali autorizzate| T[TURN opzionale]
+    H <-->|C shared ABI| C[Native capture, input, clipboard, files]
+    H <-->|Private loopback HTTP| C
+    V <-.->|Encrypted relay if configured| T[Optional TURN]
     T <-.-> H
 ```
 
-## Componenti e riuso
+## Component map
 
-Base: TailRemoteX11 commit `4f7dee6e76e13d3cbb41169e024362f6627f4889`, prevalentemente C/C11. La cattura, l’encoding e le funzioni native rimangono nel codice originale. Il viewer mantiene layout, pannelli, controlli, tastiera touch e coda dei trasferimenti. Nessun framework JavaScript aggiunto.
+Base: TailRemoteX11 commit `4f7dee6e76e13d3cbb41169e024362f6627f4889`. Native capture, codecs, input and transfers are reused. The browser retains the original layout, controls, touch keyboard and transfer queue without adding a JavaScript framework.
 
-| Percorso | Responsabilità |
+| Path | Responsibility |
 |---|---|
-| `host/cmd/p2pRemote` | Identità/configurazione, abbinamento pubblico, invito, avvio companion |
-| `host/internal/browserhost` | MiroTalk, verifica offerte autorizzate, DataChannel RPC, keepalive, revoca e cleanup media |
-| `host/internal/webauth` | JWS EdDSA standard con Go JOSE; verifiche del contesto e della freschezza |
-| `host/internal/native` | Pion media/input, packetizzazione H264/H265, Opus, RTCP, NACK e congestione GCC |
-| `host/cmd/pion-tailrtc` | Ponte C/Go compatibile con `shared/tailrtc.h` |
-| `linux/src/capture`, `host`, `transfer` | Cattura/codec/input/audio/clipboard/file riutilizzati |
-| `web/p2p` | Bootstrap firmato, Socket.IO minimo, API HTTP su DataChannel, abbinamento, stato |
-| `web/p2p-sw.js` | Download in streaming verso il gestore del browser |
+| `host/cmd/p2pRemote` | Identity, configuration, invite/pairing, native companion launch |
+| `host/internal/browserhost` | MiroTalk, authorization, DataChannel RPC, keepalive, revocation |
+| `host/internal/webauth` | Standard EdDSA JWS, context and freshness checks |
+| `host/internal/native` | Pion media/input, H264/H265, Opus, RTCP, NACK and GCC |
+| `host/cmd/pion-tailrtc` | Go/C bridge implementing `shared/tailrtc.h` |
+| `linux/src/` | Native desktop capture, codecs, input, audio, clipboard and file handling |
+| `desktop/` | GTK share-link dialog |
+| `web/p2p/`, `web/p2p-sw.js` | Signed bootstrap, signaling, DataChannel API and streamed downloads |
 
-Il launcher esegue `p2premote-native`; il companion carica `libpion-tailrtc.so`. La libreria conserva lo stesso ABI del motore C, sostituendone il trasporto con Pion. Il listener nativo usa solo loopback TCP 7446 e una capacità casuale privata `runtime/local.key`, iniettata dal gateway. Non esiste un listener LAN pubblico. Updater e modalità diretta/VPN originali sono disabilitati nel percorso Pion; gli endpoint RPC corrispondenti sono bloccati.
+The companion `p2premote-native` loads `libpion-tailrtc.so`. The C ABI is retained, but only the Pion implementation is built. The native listener uses TCP loopback port 7446 and a private random capability in `runtime/local.key`. It must never be exposed on the LAN or through a proxy. The old direct/VPN and updater routes are disabled.
 
-## Mutua autenticazione browser↔host
+## Mutual authentication
 
-Il browser non espone mTLS su DataChannel. L’integrazione usa **JWS compatto EdDSA/Ed25519** tramite Web Crypto e Go JOSE; il prototipo Go↔Go conserva invece mTLS 1.3. Non vengono introdotti algoritmi crittografici propri.
+Browser bootstrap uses compact EdDSA/Ed25519 JWS with Web Crypto and Go JOSE. The Go-to-Go prototype separately uses mutual TLS 1.3. No custom cryptography is introduced.
 
-1. L’host genera una chiave Ed25519 privata e un certificato locale; il link ricevuto fuori banda contiene soltanto la chiave pubblica dell’host, oltre a stanza/signaling/STUN.
-2. Il browser genera una chiave non esportabile, persistita in IndexedDB. Il suo codice pubblico deve essere approvato sull’host attraverso un canale fidato.
-3. L’offerta SDP completa, con fingerprint DTLS e candidati raccolti, viene firmata JWS dal browser. La busta comprende versione, tipo, stanza, mittente, destinatario, nonce casuale e timestamp.
-4. L’host cerca la chiave autorizzata, verifica firma/tipo/audience/stanza/freschezza e rifiuta i replay prima di creare la PeerConnection. L’answer è firmata dall’host, indirizzata al browser e vincolata al nonce dell’offerta. Il browser ne verifica il pin prima di applicare l’SDP.
-5. Il fingerprint verificato lega quindi il trasporto DTLS alle identità abbinate. Le API vengono inviate soltanto dopo l’apertura di questa connessione. L’SDP della seconda PeerConnection media passa nel canale API autenticato, mantenendo lo stesso vincolo anche per video/audio/input.
+The default private share link includes the host public key pin and a revocable Ed25519 invitation JWK in the URL fragment. Possession of that invitation authorizes desktop control. The host stores the private key in `invitation.json` with mode 0600. The viewer imports it as non-exportable and signs the full SDP. Never expose the link or key to signaling, logs or process arguments. Manual pairing remains an advanced alternative: the browser stores a non-exportable key in IndexedDB and its public key must be approved out of band.
 
-`typ=p2pRemote-sdp+jws`, `kid=base64url(SHA256(pubkey))`; finestra temporale ±120 secondi, nonce 32 byte, SDP massimo 256 KiB. Cache replay limitata a 256 elementi e durata coerente con la finestra. Richiede orologi sincronizzati. Il processo di abbinamento è un confine di fiducia: controllare link e codice tramite un canale indipendente dalla stanza. Il codice pubblico non è un segreto e non dimostra da solo l’identità della persona.
+The offer includes version, type, room, sender, audience, random nonce, timestamp, SDP and DTLS fingerprints. The host checks authorization, signature, context, freshness and replay before creating a PeerConnection. The signed answer is bound to the offer nonce and verified against the host pin. The second media PeerConnection is negotiated through the authenticated API.
 
-L’host rilegge l’elenco autorizzato per ogni API e ogni ping. La revoca chiude il bootstrap e cancella le sessioni media associate. Un solo viewer attivo per host; non è un sistema multiutente con permessi differenziati. Un browser autorizzato ha i privilegi di controllo remoto dell’utente grafico.
+`typ=p2pRemote-sdp+jws`, `kid=base64url(SHA256(pubkey))`; time window ±120 seconds, nonce 32 bytes, SDP maximum 256 KiB. Replay cache is bounded to 256 entries. Clocks must be synchronized.
 
-## Trasporto, limiti e ciclo di vita
+Authorization is rechecked on API requests and keepalive. Rotation revokes the previous invitation and closes associated media sessions. Only one viewer is active per host; an authorized viewer has the graphical user's remote-control privileges.
 
-ICE prova candidati host/srflx/prflx e relay solo se configurato; STUN scopre le mappature e i controlli ICE mantengono le aperture UDP. Nessuna garanzia che tutti i NAT consentano una connessione diretta. Il signaling trasporta SDP e metadati, non file o desktop. Le credenziali TURN proposte da MiroTalk sono ignorate. Solo configurazione esplicita autorizzata; il TURN vede metadati del relay ma non il contenuto cifrato.
+## Transport and lifecycle
 
-Bootstrap: DataChannel `p2p-control`, ping ogni 5 s, timeout 15 s. Ogni richiesta HTTP usa un `p2p-http` affidabile ordinato separato, massimo 8 simultanei. I pacchetti hanno byte di tipo, metadati JSON ≤64 KiB, chunk ≤16 KiB, crediti upload/download e fine esplicita. Il corpo non viene bufferizzato per intero; limite dichiarato 1 TiB, timeout inattività 2 minuti. Le API inoltrate sono solo `/api/`, metodi GET/POST/DELETE; header di autenticazione/cookie e hop-by-hop non vengono inoltrati. Il gateway inserisce la propria capacità loopback. Il worker trasferisce i byte al gestore download con backpressure. Un trasferimento interrotto va ricominciato.
+ICE attempts host/srflx/prflx candidates and relay only when explicitly configured. STUN discovers mappings; ICE keeps them open. Direct connectivity is not guaranteed. MiroTalk carries signaling metadata, not media or file content. Its advertised ICE credentials are ignored. TURN relays encrypted traffic and observes relay metadata.
 
-Media: tracce WebRTC H264/H265 e Opus, canali `input` affidabile e `mouse` secondo il viewer originale. NACK/PLI/FIR, RTCP e feedback TWCC/GCC usano gli interceptor Pion. Non è stato reimplementato tutto il pannello statistico del motore C: alcune metriche legacy restano a zero. Il codice nativo mantiene controllo delle risoluzioni/codec e cattura; compatibilità e prestazioni dipendono anche dai driver.
+Bootstrap uses `p2p-control`, ping every 5 seconds and timeout 15 seconds. Each HTTP request uses an ordered reliable `p2p-http` channel (maximum eight concurrent); JSON metadata ≤64 KiB, chunks ≤16 KiB, upload/download credits and explicit completion. Bodies are streamed without whole-file buffering, with a declared 1 TiB bound and two-minute inactivity timeout. Only `/api/` GET/POST/DELETE are forwarded. Authentication, cookie and hop-by-hop headers are excluded; the gateway inserts its private loopback capability. Interrupted transfers must restart.
 
-ICE: disconnected 5 s / failed 20 s / keepalive 2 s, raccolta 20 s, apertura browser 30 s. Il gateway riconnette il signaling dopo 3 s, il browser riprova il peer dopo 2 s. I peer con trasporto funzionante sopravvivono alla sola perdita del signaling; quando il canale fallisce viene ricreata la sessione, senza ripresa dei file. Il viewer originale gestisce la riconnessione media. Le sessioni native vengono eliminate alla chiusura del peer. Lo stop attende i cleanup prima di distruggere l’host C.
+Media uses H264/H265 and Opus WebRTC tracks and existing input/mouse channels. Pion interceptors handle RTCP/NACK/PLI/FIR and TWCC/GCC. Some legacy statistics remain zero; performance and compatibility depend on drivers.
 
-Lo stato mostra separatamente la coppia ICE di API e desktop, perché possono avere percorsi diversi. Un candidato relay prevale; indirizzi privati/loopback su entrambi sono indicati come LAN, gli altri non-relay come P2P diretto. È un’euristica, non una prova di rete fisica comune; il collaudo WAN documenta anche la topologia separatamente.
+ICE disconnected/failed/keepalive intervals are 5/20/2 seconds; gathering 20 seconds and browser open 30 seconds. Signaling reconnects after 3 seconds, browser peer retry after 2 seconds. An established transport survives signaling loss alone. Failed channels recreate the session; media is cleaned up on revocation or closure, before destroying the native host.
 
-## Confini e distribuzione
+The viewer shows API and desktop ICE paths separately. Relay takes precedence; private/loopback on both ends is displayed as LAN, otherwise non-relay as Direct P2P. This is a heuristic, not proof of network topology.
 
-Il codice del viewer HTTPS è fidato: un hosting compromesso può usare la chiave non esportabile dall’interno del browser. MiroTalk compromesso può vedere SDP/IP e impedire il collegamento, ma non firmare come un peer autorizzato. Denial of service, dispositivi compromessi e furto delle chiavi host non sono risolti dall’autenticazione di trasporto. Proteggere account Linux, configurazione privata e origin del viewer. Non esporre il backend loopback.
+## Trust boundaries and distribution
 
-Le distribuzioni supportate sono pacchetti Linux AMD64/ARM64 con Go c-shared e librerie native di sistema. macOS/Windows sono solo sorgenti ereditati. La CI costruisce e verifica entrambi gli host; il prototipo mantiene anche compilazioni senza CGO. Il sorgente corrispondente è collegato dalla UI, come richiesto dalla AGPL. Originale TailRemote, servizi installati e configurazione MiroTalk restano indipendenti.
+The HTTPS viewer origin is trusted; a malicious origin can use browser-held keys. Compromised signaling can see SDP/IP metadata and disrupt availability, but cannot sign as an authorized peer. Transport authentication does not protect compromised endpoints or stolen keys. Protect Linux account, configuration and viewer origin. Do not expose loopback.
 
+Linux AMD64/ARM64 are the supported build targets. The old C WebRTC implementation and unsupported hosts remain in Git history only. The original TailRemote installation and MiroTalk service are independent. Native state is in the p2pRemote config/runtime and cache directories, not TailRemote's.
 
-## Avvio senza parametri e invito privato
+The host dialog starts only the p2pRemote service, preserves a running invitation, and rotates it on new-link or after stopping. Closing the dialog does not stop access. Read [SECURITY.md](../../SECURITY.md) before deploying.
 
-Il percorso predefinito apre il dialogo GTK e avvia soltanto `p2premote.service`. Non apre siti o altri programmi di accesso remoto. Il link viene letto attraverso una pipe privata dal comando locale, mai passato negli argomenti di processo o stampato nei log del servizio.
-
-`invitation.json` contiene una JWK Ed25519 generata con la libreria standard e serializzata da Go JOSE, con permessi0600. Il link include questa credenziale nel frammento URL insieme al pin host. Il destinatario importa la chiave tramite Web Crypto, firma l’SDP con il protocollo JWS già presente e verifica l’answer dell’host. Il signaling riceve soltanto l’SDP firmato, non la chiave privata del link. La conoscenza della stanza rimane insufficiente. L’autorizzazione normale è quindi il possesso dell’invito, non un comando di pairing eseguito dall’utente.
-
-La rotazione atomica del file revoca la vecchia identità; le API e il keepalive ricontrollano la chiave. Il dialogo conserva il link se il servizio è già attivo, lo rinnova all’avvio dopo un arresto e permette Copia/Nuovo link/Ferma. Chiudere la finestra non ferma il servizio. Le identità browser individuali restano un’opzione avanzata separata.
-
-Impostazioni native in `<config>/runtime`, staging in `~/.cache/p2pRemote`, variabili di configurazione sostituite prima dell’exec: il fork non usa i file di configurazione/cache dell’applicazione TailRemote installata.
+For the detailed historical architecture and test record, see the [original revision](https://github.com/vroby65/p2pRemote/blob/1aa2cf03cb71f5a2d273ef9e03dedeab66056b88/docs/p2premote/ARCHITECTURE.md).

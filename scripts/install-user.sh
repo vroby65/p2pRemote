@@ -5,10 +5,16 @@ package=$(cd "$(dirname "$0")" && pwd)
 share="${XDG_DATA_HOME:-$HOME/.local/share}"
 config="${XDG_CONFIG_HOME:-$HOME/.config}"
 base="$share/p2pRemote"
-version="$base/0.2.1-rc.1"
+revision=$(<"$package/SOURCE_REVISION")
+if [[ ! "$revision" =~ ^[0-9a-f]{40}$ ]]; then
+  echo 'Invalid or dirty source revision; build a clean committed source tree first.' >&2
+  exit 1
+fi
+version_name="0.2.1-rc.1-${revision:0:12}"
+version="$base/$version_name"
 mkdir -p "$base" "$HOME/.local/bin" "$share/applications" "$config/systemd/user"
 if [ -e "$version" ]; then
-  echo 'p2pRemote 0.2.1-rc.1 è già installato.' >&2
+  echo "p2pRemote $version_name is already installed." >&2
   exit 1
 fi
 (cd "$package" && sha256sum -c SHA256SUMS)
@@ -18,7 +24,7 @@ trap 'rm -rf -- "$stage"' EXIT
 cp -a "$package/." "$stage/"
 systemctl --user stop p2premote.service 2>/dev/null || true
 mv "$stage" "$version"
-ln -sfn 0.2.1-rc.1 "$base/current.next"
+ln -sfn "$version_name" "$base/current.next"
 mv -Tf "$base/current.next" "$base/current"
 ln -sfn "$base/current/p2pRemote" "$HOME/.local/bin/p2pRemote"
 ln -sfn "$base/current/p2pRemote" "$HOME/.local/bin/p2premote"
@@ -50,7 +56,7 @@ cat > "$share/applications/p2pRemote.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=p2pRemote
-Comment=Condividi questo PC con un link privato
+Comment=Share this PC with a private link
 Exec=$HOME/.local/bin/p2pRemote
 Icon=preferences-desktop-remote-desktop
 Terminal=false
@@ -58,4 +64,4 @@ Categories=Network;RemoteAccess;
 EOF
 systemctl --user daemon-reload
 desktop-file-validate "$share/applications/p2pRemote.desktop"
-echo 'Installato. Avvia p2pRemote senza parametri per vedere il link da condividere.'
+echo 'Installed. Run p2pRemote without arguments to open the private share-link dialog.'

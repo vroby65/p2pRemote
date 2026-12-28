@@ -40,5 +40,4 @@ jobs:
             host/THIRD_PARTY_LICENSES.txt
             LICENSE
             README.md
-            README.en.md
             docs/p2premote/DEPENDENCIES.md

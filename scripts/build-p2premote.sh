@@ -21,7 +21,7 @@ install -m755 "$build/p2premote-native" "$out/p2premote-native"
 cp -a "$root/web" "$out/"
 install -m755 "$root/desktop/p2premote-dialog.py" "$out/p2premote-dialog.py"
 install -m755 "$root/scripts/install-user.sh" "$out/install.sh"
-cp "$root/LICENSE" "$root/README.md" "$root/README.en.md" "$root/THIRD_PARTY_LICENSES.md" "$out/"
+cp "$root/LICENSE" "$root/README.md" "$root/THIRD_PARTY_LICENSES.md" "$out/"
 cp "$root/host/THIRD_PARTY_LICENSES.txt" "$out/GO_LICENSES.txt"
 printf '%s\n' "$revision" > "$out/SOURCE_REVISION"
 (cd "$out" && sha256sum p2pRemote p2premote-native libpion-tailrtc.so p2premote-dialog.py install.sh > SHA256SUMS)
