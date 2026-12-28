@@ -27,7 +27,7 @@ I frame applicativi hanno prefisso di lunghezza a 32 bit e limite 8192 byte prim
 
 Timeout: apertura signaling 10 s; scritture 5 s; raccolta ICE 20 s; attesa peer/connessione 45 s; handshake mTLS 12 s; keepalive applicativo 5 s e scadenza lettura 15 s; ICE disconnected 5 s / failed 20 s / keepalive 2 s. Riconnessione completa con ritardi da 1 a 15 s, limitata dalla durata globale. Dopo l’autenticazione, una perdita del signaling o un evento `removePeer` non interrompe anticipatamente il DataChannel: il trasporto continua finché funziona, poi i timeout del canale provocano la riconnessione. Nessun ICE restart nella stessa PeerConnection; lo stato applicativo non viene ripreso automaticamente.
 
-Il log distingue `LAN`, `P2P direct`, `TURN relay`. LAN è un'euristica per candidati host entrambi privati/loopback, non una prova di appartenenza allo stesso segmento. `-require-wan` esige indirizzi globali differenti; occorre confermare anche la topologia reale. Un percorso IPv6 diretto valida l'accesso remoto senza relay, ma non prova da solo il NAT traversal IPv4.
+Il log distingue `LAN`, `P2P direct`, `TURN relay`. LAN è un'euristica per candidati host entrambi privati/loopback, non una prova di appartenenza allo stesso segmento. `-require-wan` esige un indirizzo pubblico locale (anche tramite la mappatura STUN dello stesso socket host) diverso dall’indirizzo pubblico del candidato remoto selezionato. Un host locale privato può essere il candidato selezionato durante una connessione NAT valida; il controllo non deve rifiutarlo solo per questo. Occorre confermare anche la topologia reale. Un percorso IPv6 diretto valida l'accesso remoto senza relay, ma non prova da solo il NAT traversal IPv4.
 
 ## Analisi TailRemote
 

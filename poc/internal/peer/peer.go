@@ -10,11 +10,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/pion/ice/v4"
 	"github.com/pion/webrtc/v4"
 	"github.com/vroby65/p2pRemote/poc/internal/signal"
 	"io"
 	"log"
 	"net/netip"
+	"strings"
 	"time"
 )
 
@@ -256,14 +258,14 @@ func verifyPath(pair *webrtc.ICECandidatePair, cfg Config) error {
 	if pair == nil || pair.Local == nil || pair.Remote == nil {
 		return errors.New("no selected ICE pair")
 	}
-	if cfg.RequireDirect && mode(pair) == "TURN relay" {
+	if (cfg.RequireDirect || cfg.RequireWAN) && mode(pair) == "TURN relay" {
 		return errors.New("direct verification rejected relay")
 	}
 	if cfg.RequireWAN {
-		l, le := netip.ParseAddr(pair.Local.Address)
+		l, le := publicLocal(pair, cfg.mappings)
 		r, re := netip.ParseAddr(pair.Remote.Address)
 		if le != nil || re != nil || !l.IsGlobalUnicast() || !r.IsGlobalUnicast() || l.IsPrivate() || r.IsPrivate() || l == r {
-			return errors.New("WAN verification needs distinct public ICE addresses; LAN or hairpin is insufficient")
+			return errors.New("WAN verification needs a public local/STUN mapping and a distinct selected remote public address")
 		}
 	}
 	return nil
@@ -296,11 +298,14 @@ func exchange(ctx context.Context, raw *stream, cfg Config, server bool, pc *web
 	if err != nil {
 		return err
 	}
+	cfg.mappings = gatheredMappings(pc.LocalDescription())
 	if err = verifyPath(pair, cfg); err != nil {
+		log.Printf("event=path_rejected local=%s/%s remote=%s/%s reason=%v", pair.Local.Address, pair.Local.Typ, pair.Remote.Address, pair.Remote.Typ, err)
 		return err
 	}
 	logPath := func(pair *webrtc.ICECandidatePair) {
-		raw, _ := json.Marshal(map[string]any{"event": "authenticated_path", "mode": mode(pair), "local_type": pair.Local.Typ.String(), "remote_type": pair.Remote.Typ.String(), "local_address": pair.Local.Address, "remote_address": pair.Remote.Address, "local_port": pair.Local.Port, "remote_port": pair.Remote.Port, "protocol": pair.Local.Protocol.String(), "mutual_tls": true})
+		public, _ := publicLocal(pair, cfg.mappings)
+		raw, _ := json.Marshal(map[string]any{"local_public_address": public.String(), "event": "authenticated_path", "mode": mode(pair), "local_type": pair.Local.Typ.String(), "remote_type": pair.Remote.Typ.String(), "local_address": pair.Local.Address, "remote_address": pair.Remote.Address, "local_port": pair.Local.Port, "remote_port": pair.Remote.Port, "protocol": pair.Local.Protocol.String(), "mutual_tls": true})
 		log.Print(string(raw))
 	}
 	logPath(pair)
@@ -447,4 +452,49 @@ func writeMessage(w io.Writer, m message) error {
 	}
 	_, err = w.Write(raw)
 	return err
+}
+
+// NAT candidates retain the host socket as their base. ICE may nominate that
+// private host candidate even when its peer sees a public STUN mapping.
+type natMapping struct {
+	Public, Base string
+	BasePort     uint16
+}
+
+func publicLocal(pair *webrtc.ICECandidatePair, mappings []natMapping) (netip.Addr, error) {
+	l, err := netip.ParseAddr(pair.Local.Address)
+	if err == nil && l.IsGlobalUnicast() && !l.IsPrivate() {
+		return l, nil
+	}
+	for _, m := range mappings {
+		if m.Base == pair.Local.Address && m.BasePort == pair.Local.Port {
+			a, e := netip.ParseAddr(m.Public)
+			if e == nil && a.IsGlobalUnicast() && !a.IsPrivate() {
+				return a, nil
+			}
+		}
+	}
+	return netip.Addr{}, errors.New("no public mapping for selected local socket")
+}
+func gatheredMappings(desc *webrtc.SessionDescription) []natMapping {
+	if desc == nil {
+		return nil
+	}
+	var mappings []natMapping
+	for _, line := range strings.Split(desc.SDP, "\n") {
+		line = strings.TrimSpace(line)
+		if !strings.HasPrefix(line, "a=candidate:") {
+			continue
+		}
+		c, err := ice.UnmarshalCandidate(strings.TrimPrefix(line, "a="))
+		if err != nil || c.Type() != ice.CandidateTypeServerReflexive {
+			continue
+		}
+		base := c.RelatedAddress()
+		if base == nil {
+			continue
+		}
+		mappings = append(mappings, natMapping{c.Address(), base.Address, uint16(base.Port)})
+	}
+	return mappings
 }

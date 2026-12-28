@@ -160,3 +160,22 @@ func TestPionAuthenticatedEcho(t *testing.T) {
 		}
 	}
 }
+
+func TestWANWithPrivateSelectedBase(t *testing.T) {
+	p := &webrtc.ICECandidatePair{Local: candidate("192.168.1.2", webrtc.ICECandidateTypeHost), Remote: candidate("1.1.1.1", webrtc.ICECandidateTypeSrflx)}
+	p.Local.Port = 5000
+	desc := &webrtc.SessionDescription{SDP: "v=0\r\na=candidate:1 1 udp 1694498815 8.8.8.8 6000 typ srflx raddr 192.168.1.2 rport 5000\r\n"}
+	cfg := Config{RequireWAN: true, mappings: gatheredMappings(desc)}
+	if err := verifyPath(p, cfg); err != nil {
+		t.Fatal(err)
+	}
+	cfg.mappings[0].BasePort = 5001
+	if verifyPath(p, cfg) == nil {
+		t.Fatal("mapping from a different host socket accepted")
+	}
+	cfg.mappings[0].BasePort = 5000
+	cfg.mappings[0].Public = "1.1.1.1"
+	if verifyPath(p, cfg) == nil {
+		t.Fatal("same public address accepted as WAN")
+	}
+}

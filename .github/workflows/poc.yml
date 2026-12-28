@@ -37,6 +37,7 @@ jobs:
           name: p2pRemote-poc-linux
           path: |
             poc/bin/
+            poc/THIRD_PARTY_LICENSES.txt
             LICENSE
             README.md
             README.en.md

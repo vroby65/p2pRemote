@@ -17,6 +17,7 @@ import (
 )
 
 type Config struct {
+	mappings                                    []natMapping
 	Signal, Room, Message                       string
 	TLS                                         *tls.Config
 	ICE                                         webrtc.Configuration
@@ -37,7 +38,7 @@ func Main(send bool) {
 	flag.StringVar(&cfg.Message, "message", "hello from p2pRemote", "text to send and verify as an echo")
 	flag.BoolVar(&cfg.Once, "once", false, "exit successfully after one authenticated echo exchange")
 	flag.BoolVar(&cfg.RequireDirect, "require-direct", false, "reject any selected TURN relay candidate")
-	flag.BoolVar(&cfg.RequireWAN, "require-wan", false, "require two distinct global public ICE addresses; implies require-direct")
+	flag.BoolVar(&cfg.RequireWAN, "require-wan", false, "require distinct STUN/public local and selected remote public addresses; implies require-direct")
 	flag.DurationVar(&cfg.Duration, "duration", 10*time.Minute, "total runtime, including reconnects")
 	flag.BoolVar(&cfg.IPv4, "ipv4", false, "use IPv4 UDP ICE candidates only (for NAT traversal validation)")
 	flag.Parse()

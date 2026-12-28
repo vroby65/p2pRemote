@@ -53,7 +53,7 @@ Su A, collegato a una **rete Internet diversa**:
   -once -duration 15m -require-wan -ipv4 -message 'prova p2pRemote'
 ```
 
-`-require-wan` implica `-require-direct`: occorrono due indirizzi ICE pubblici distinti e nessun candidato relay. È una verifica volutamente restrittiva, che può rifiutare connessioni dirette valide; non è una dimostrazione universale della topologia. Documentare separatamente le due reti usate e l'assenza di VPN/port forwarding. `-ipv4` limita i candidati a UDP/IPv4 per verificare il NAT traversal IPv4. Per una prova LAN usare `-require-direct` al posto di `-require-wan`.
+`-require-wan` implica `-require-direct`: occorrono una mappatura pubblica locale/STUN e un candidato remoto pubblico distinti, senza candidati relay. Un candidato locale host privato è ammesso solo se lo stesso socket ha una mappatura STUN pubblica registrata. È una verifica volutamente restrittiva, che può rifiutare connessioni dirette valide; non è una dimostrazione universale della topologia. Documentare separatamente le due reti usate e l'assenza di VPN/port forwarding. `-ipv4` limita i candidati a UDP/IPv4 per verificare il NAT traversal IPv4. Per una prova LAN usare `-require-direct` al posto di `-require-wan`.
 
 Il log `authenticated_path` riporta modalità, tipi, indirizzi, porte e protocollo della coppia ICE selezionata dopo mTLS. `proof_complete` e codice di uscita 0 su entrambi attestano l'eco autenticata. Senza TURN configurato non viene contattato alcun relay, anche se MiroTalk ne propone uno. I log contengono indirizzi IP: conservarli privatamente e pubblicare soltanto un resoconto anonimizzato.
 

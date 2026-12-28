@@ -53,7 +53,7 @@ On A, using a different Internet connection:
   -once -duration 15m -require-wan -ipv4 -message 'p2pRemote test'
 ```
 
-`-require-wan` implies `-require-direct`: it rejects relay candidates, private addresses and identical public addresses. This intentionally strict check may reject valid direct paths. Also record the actual networks and confirm that VPN and port forwarding were not used. `-ipv4` restricts candidates to UDP/IPv4 for an IPv4 NAT traversal test. For LAN tests replace it with `-require-direct`.
+`-require-wan` implies `-require-direct`: it requires distinct local public/STUN and selected remote public addresses, and rejects relay candidates. A private selected local host candidate is accepted only when the same socket has a recorded public STUN mapping. This intentionally strict check may reject valid direct paths. Also record the actual networks and confirm that VPN and port forwarding were not used. `-ipv4` restricts candidates to UDP/IPv4 for an IPv4 NAT traversal test. For LAN tests replace it with `-require-direct`.
 
 Both peers must log `proof_complete` and exit 0. `authenticated_path` records the selected ICE pair after mutual authentication. Keep logs private because they contain IP addresses. With no explicitly configured TURN server, relay is unavailable even when MiroTalk advertises one.
 
