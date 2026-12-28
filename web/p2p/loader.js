@@ -2,7 +2,7 @@
 (() => {
   window.__p2pMode = true;
   const originalFetch = window.fetch.bind(window);
-  const moduleURL = new URL('./app.js?v=desktop-2', document.currentScript.src);
+  const moduleURL = new URL('./app.js?v=desktop-4', document.currentScript.src);
   const ready = import(moduleURL).then(module => module.init());
   window.p2pReady = ready;
   window.fetch = async (input, options) => {

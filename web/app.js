@@ -10,7 +10,7 @@ import { installTransfer } from './transfer.js?v=0.2.1';
 import { installMobileUI } from './mobile-ui.js';
 import { installPanels } from './panels.js?v=desktop-2';
 import { $, initOverlay } from './overlay.js?v=desktop-2';
-import { initSession } from './session.js?v=desktop-3';
+import { initSession } from './session.js?v=desktop-4';
 
 function measureViewerHz() {
   return new Promise((resolve) => {

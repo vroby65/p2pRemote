@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0
+import { gatherIce } from './ice.js';
 import { decode, keyID, nonce, sign, verify } from './auth.js?v=0.2.1';
 import { request, uploadRequest } from './transport.js?v=0.2.1';
 import { invitationIdentity } from './invitation.js?v=0.2.1';
@@ -141,10 +142,7 @@ export async function init() {
       dc.binaryType = 'arraybuffer';
       try {
         await pc.setLocalDescription(await pc.createOffer());
-        if (pc.iceGatheringState !== 'complete') await new Promise((resolve, reject) => {
-          const timer = setTimeout(() => reject(new Error('ICE timeout')), 20000);
-          pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(timer); resolve(); } });
-        });
+        await gatherIce(pc);
         if (active !== session) return;
         const assertion = await sign(keys.privateKey, publicBytes, { v: 1, kind: 'offer', room, from: ownID, to: hostID, nonce: session.nonce, iat: Math.floor(Date.now() / 1000), sdp: pc.localDescription.sdp });
         signaling.emit('relaySDP', { peer_id: peerID, session_description: { type: 'offer', sdp: '', p2pRemote: assertion } });

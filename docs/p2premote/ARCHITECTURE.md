@@ -53,7 +53,7 @@ Bootstrap uses `p2p-control`, ping every 5 seconds and timeout 15 seconds. Each 
 
 Media uses H264/H265 and Opus WebRTC tracks and existing input/mouse channels. Pion interceptors handle RTCP/NACK/PLI/FIR and TWCC/GCC. Some legacy statistics remain zero; performance and compatibility depend on drivers.
 
-ICE disconnected/failed/keepalive intervals are 5/20/2 seconds; gathering 20 seconds and browser open 30 seconds. Signaling reconnects after 3 seconds, browser peer retry after 2 seconds. An established transport survives signaling loss alone. Failed channels recreate the session; media is cleaned up on revocation or closure, before destroying the native host.
+ICE disconnected/failed/keepalive intervals are 5/20/2 seconds. The browser sends the signed offer or media offer when gathering completes, or after 4 seconds if candidates are available. Gathering has a 20-second deadline. The control channel has 30 seconds to open. Signaling reconnects after 3 seconds, browser peer retry after 2 seconds. An established transport survives signaling loss alone. Failed channels recreate the session; media is cleaned up on revocation or closure, before destroying the native host.
 
 The viewer has no status panel. Missing or invalid invitations leave the viewer blank.
 

@@ -1,3 +1,4 @@
+import { gatherIce } from './p2p/ice.js';
 import { codecName, createHevcFallbackTracker, createJitterBufferController, hasMain10HEVC, shouldPreferHdr, setViewerOffer, sortVideoCodecs, supportsEfficientHEVC } from './codec.js';
 import { api, getClientId } from './api.js';
 import { resolveOfferMaxSize } from './display-mode.js';
@@ -581,20 +582,7 @@ export function initSession({
       }
       if (prefs.audio) pc.addTransceiver('audio', { direction: 'recvonly' });
       const offerMeta = await setViewerOffer(pc, streamGeometry, offerFps, effectiveCodec, preferHdr, requestFps);
-      // Exchange complete ICE candidates with the host for remote connections.
-      if (pc.iceGatheringState !== 'complete') {
-        await new Promise((resolve) => {
-          const timer = setTimeout(finish, 20000);
-          function finish() {
-            clearTimeout(timer);
-            pc.removeEventListener('icegatheringstatechange', check);
-            resolve();
-          }
-          function check() { if (pc.iceGatheringState === 'complete') finish(); }
-          pc.addEventListener('icegatheringstatechange', check);
-          check();
-        });
-      }
+      await gatherIce(pc);
       if (generation !== version) return;
       session.preferHdr = Boolean(offerMeta.hdr);
       if (preferHdr && !session.preferHdr) {
