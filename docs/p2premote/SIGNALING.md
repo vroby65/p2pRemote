@@ -31,3 +31,9 @@ Il protocollo applicativo MiroTalk non è un'API standard di signaling WebRTC e 
 Qualora gli eventi o le politiche di ammissione rendessero il prototipo non utilizzabile, fermare l'integrazione e documentare l'errore effettivo. Alternativa proposta, **non installata**: un piccolo servizio HTTPS/WebSocket separato che abbini due peer per stanza e inoltri solo offerte/risposte/candidati con limiti di dimensione e timeout. L'autenticazione reciproca rimarrebbe fuori dalla fiducia del signaling. Non modificare la produzione MiroTalk per adattarla al client.
 
 Riferimenti: [MiroTalk P2P](https://github.com/miroslavpejic85/mirotalk), [Engine.IO protocol](https://socket.io/docs/v4/engine-io-protocol/), [Socket.IO protocol](https://socket.io/docs/v4/socket-io-protocol/), [Pion WebRTC](https://pkg.go.dev/github.com/pion/webrtc/v4).
+
+## Integrazione browser
+
+Il server inoltra integralmente l’oggetto `session_description`, senza limitarlo a `type`/`sdp`. Il bootstrap browser usa `{type:"offer",sdp:"",p2pRemote:"<JWS compatto>"}` e l’host risponde nello stesso formato con `type:"answer"`. L’SDP effettivo è nella busta JWS firmata. Il browser assume il ruolo offerer indipendentemente da `should_create_offer`; l’host attende soltanto offerte autorizzate. Non richiede nuovi eventi o modifiche al server. Usare una stanza dedicata: i client MiroTalk standard non interpretano questo payload applicativo.
+
+La firma include gli identificativi delle chiavi abbinate, non gli ID Socket.IO temporanei. Gli ID del signaling servono solo per instradare i messaggi; non costituiscono identità fidate. L’SDP della connessione media successiva passa nell’API su DataChannel autenticato, senza ulteriori messaggi MiroTalk.

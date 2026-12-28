@@ -41,7 +41,7 @@ self.addEventListener('fetch', event => {
           } else if (data.bytes && controller && !ended) {
             pendingCredit = true;
             controller.enqueue(new Uint8Array(data.bytes, data.offset || 0, data.length));
-            if (controller.desiredSize > 0) { pendingCredit = false; port.postMessage({ kind: 'credit' }); }
+            if (pendingCredit && controller.desiredSize > 0) { pendingCredit = false; port.postMessage({ kind: 'credit' }); }
           } else if (data.done && controller && !ended) { ended = true; controller.close(); port.postMessage({kind:'finished'}); }
           else if (data.error) {
             if (!chosen) { chosen = true; clearTimeout(timeout); resolve(new Response(data.error, { status: 502 })); }

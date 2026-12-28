@@ -63,3 +63,11 @@ Il controllo dell’hash del download usa una copia della risposta nel solo harn
 Da completare separatamente: desktop browser fra reti WAN differenti, dispositivi mobili fisici, combinazioni NAT/firewall diverse, TURN con credenziali autorizzate e tutte le funzioni native ereditate. Nessun test può garantire il percorso diretto per ogni NAT.
 
 La revoca di un browser attivo è stata provata rimuovendo temporaneamente la sua chiave dal profilo isolato: chiusura del trasporto e del desktop, ritorno al pannello di autorizzazione. L’elenco è stato ripristinato dal test. Le suite native originali per CLI e updater non si applicano al companion Pion (comandi intenzionalmente disabilitati): un test dedicato verifica invece il rifiuto di gestione VPN/updater e listener diretto.
+
+Controlli aggiuntivi dell’integrazione:
+
+- Ripristinata l’autorizzazione, il viewer ha ristabilito automaticamente API e desktop. Anche il riavvio del solo host di test ha consentito la riconnessione senza nuovo abbinamento.
+- Layout browser con viewport interna 390 px: larghezza contenuto/scroll entrambe 390 px, video 1280×720, readyState 4. È un controllo responsive, non un test su telefono fisico.
+- Build locale AMD64 completa: race detector/vet Go, suite Node e tutti i 37 CTest nativi passati. I test Xvfb sono isolati dai temi del cursore dell’utente; ambiente DISPLAY/sessione reale escluso. Una precedente asserzione temporale del test peers ereditato è fallita sotto carico ed è passata nella successiva esecuzione completa, senza modifiche al test.
+- Test automatici del worker download: byte range corretti, percorso di hosting non radice, limite del buffer/crediti, rifiuto senza viewer attivo. Corretto un doppio invio di credito quando il pull dello stream avveniva durante enqueue.
+- Le prime build GitHub AMD64/ARM64 hanno compilato l’host e superato i test media/input/cattura disponibili, ma il controllo del companion è fallito per la ricerca della libreria condivisa nella directory di build. Corretto mantenendo `$ORIGIN` nel pacchetto e un collegamento di test nella directory di compilazione; build successive da registrare dopo l’esito effettivo.

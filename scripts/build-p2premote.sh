@@ -2,11 +2,13 @@
 # SPDX-License-Identifier: AGPL-3.0
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
+revision=$(git -C "$root" rev-parse HEAD)
+if ! git -C "$root" diff --quiet HEAD; then revision="$revision-dirty"; fi
 arch=$(go env GOARCH)
 out="$root/dist/p2pRemote-linux-$arch"
 build="$root/linux/build-p2premote-$arch"
 mkdir -p "$out"
-(cd "$root/poc" && go build -trimpath -buildmode=c-shared -o "$out/libpion-tailrtc.next.so" ./cmd/pion-tailrtc && go build -trimpath -o "$out/p2pRemote.next" ./cmd/p2pRemote)
+(cd "$root/poc" && go build -trimpath -ldflags="-s -w" -buildmode=c-shared -o "$out/libpion-tailrtc.next.so" ./cmd/pion-tailrtc && go build -trimpath -ldflags="-s -w" -o "$out/p2pRemote.next" ./cmd/p2pRemote)
 rm "$out/libpion-tailrtc.next.h"
 mv "$out/libpion-tailrtc.next.so" "$out/libpion-tailrtc.so"
 mv "$out/p2pRemote.next" "$out/p2pRemote"
@@ -19,6 +21,6 @@ install -m755 "$build/p2premote-native" "$out/p2premote-native"
 cp -a "$root/web" "$out/"
 cp "$root/LICENSE" "$root/README.md" "$root/README.en.md" "$root/THIRD_PARTY_LICENSES.md" "$out/"
 cp "$root/poc/THIRD_PARTY_LICENSES.txt" "$out/GO_LICENSES.txt"
-git -C "$root" rev-parse HEAD > "$out/SOURCE_REVISION"
+printf '%s\n' "$revision" > "$out/SOURCE_REVISION"
 (cd "$out" && sha256sum p2pRemote p2premote-native libpion-tailrtc.so > SHA256SUMS)
 tar -C "$root/dist" -czf "$root/dist/p2pRemote-linux-$arch.tar.gz" "p2pRemote-linux-$arch"

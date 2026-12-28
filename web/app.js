@@ -6,7 +6,7 @@ import { installDisplaySwitcher } from './display-switcher.js';
 import { initLanguage, onLanguageChange, t } from './i18n.js';
 import { createZoom, createDesktopView } from './zoom.js';
 import { installInput } from './input.js';
-import { installTransfer } from './transfer.js?v=0.2.0-dl3';
+import { installTransfer } from './transfer.js?v=0.2.0-rc1';
 import { installMobileUI } from './mobile-ui.js';
 import { installPanels } from './panels.js';
 import { $, initOverlay } from './overlay.js';

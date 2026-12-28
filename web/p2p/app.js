@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0
-import { decode, encode, keyID, nonce, sign, verify } from './auth.js?v=0.2.0';
-import { request, uploadRequest } from './transport.js?v=0.2.0';
+import { decode, encode, keyID, nonce, sign, verify } from './auth.js?v=0.2.0-rc1';
+import { request, uploadRequest } from './transport.js?v=0.2.0-rc1';
 import { mediaMode } from './path-mode.js';
-import { Signaling } from './socket.js?v=0.2.0';
+import { Signaling } from './socket.js?v=0.2.0-rc1';
 const italian = navigator.language.toLowerCase().startsWith('it');
 const tr = (it, en) => italian ? it : en;
 const rootURL = new URL('../', import.meta.url);
@@ -94,7 +94,7 @@ export async function init() {
   }
   const pageToken = nonce();
   if ('serviceWorker' in navigator) {
-    downloadSupport = navigator.serviceWorker.register(new URL('p2p-sw.js?v=0.2.0-dl3', rootURL), { scope: rootURL.pathname }).then(() => navigator.serviceWorker.ready).then(() => true).catch(() => false);
+    downloadSupport = navigator.serviceWorker.register(new URL('p2p-sw.js?v=0.2.0-rc1', rootURL), { scope: rootURL.pathname }).then(() => navigator.serviceWorker.ready).then(() => true).catch(() => false);
     navigator.serviceWorker.addEventListener('message', async event => {
       if (event.data?.kind !== 'p2p-download' || !event.ports[0]) return;
       const port = event.ports[0];
@@ -106,6 +106,7 @@ export async function init() {
       port.onmessage = ({ data }) => { if (data.kind === 'finished') { finishDownload(event.data.id); port.close(); } else if (data.kind === 'cancel') { controller.abort(); resume?.(); resume = null; finishDownload(event.data.id,new Error('Download cancelled')); } else if (data.kind === 'credit') { resume?.(); resume = null; } };
       try {
         const response = await api.fetch(event.data.path, { signal: controller.signal });
+        if (!response.ok) { await response.body?.cancel(); throw new Error('Remote file unavailable'); }
         port.postMessage({ status: response.status, headers: Array.from(response.headers) });
         const reader = response.body?.getReader();
         if (reader) for (;;) {
