@@ -48,6 +48,11 @@ static bool verify_or_repair_parent_dir(const char *path, bool create_missing) {
 
 bool tr_settings_config_dir(char *out, size_t cap) {
     if (!out || cap == 0) return false;
+    const char *p2p = getenv("P2PREMOTE_CONFIG_DIR");
+    if (p2p && p2p[0]) {
+        int n = snprintf(out, cap, "%s/runtime", p2p);
+        return n > 0 && (size_t)n < cap;
+    }
     const char *xdg = getenv("XDG_CONFIG_HOME");
     if (xdg && xdg[0]) {
         int n = snprintf(out, cap, "%s/tailremote", xdg);

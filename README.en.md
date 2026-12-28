@@ -1,36 +1,37 @@
 # p2pRemote
 
-[Italiano](README.md) · [Source](https://github.com/vroby65/p2pRemote) · [Linux downloads](https://github.com/vroby65/p2pRemote/releases/tag/v0.2.0-rc.1)
+[Italiano](README.md) · [Source](https://github.com/vroby65/p2pRemote) · [Linux downloads](https://github.com/vroby65/p2pRemote/releases/tag/v0.2.1-rc.1)
 
 Linux remote access from a **pure browser**, including phones/tablets, using Pion WebRTC for Go. An independent fork of [TailRemoteX11](https://github.com/iamcheyan/tailremotex11) and [TailRemote](https://github.com/LewisOrton/tailremote), retaining the UI and native capture/input/audio/clipboard/file features. **AGPL-3.0**; original history, attribution and notices preserved.
 
-**Experimental 0.2.0.** ICE/STUN connectivity without a VPN or manual port forwarding; optional TURN for restrictive NAT/firewalls. An existing MiroTalk P2P instance supplies signaling only, with no production configuration changes. Room knowledge never authorizes access: the host and browser verify mutually pinned Ed25519 identities paired out of band.
+**Experimental 0.2.1.** ICE/STUN connectivity without a VPN or manual port forwarding; optional TURN for restrictive NAT/firewalls. An existing MiroTalk P2P instance supplies signaling only, with no production configuration changes. Room knowledge never authorizes access: the host and recipient verify Ed25519 signatures; the private invitation grants access without exposing its credential to signaling.
 
 The Go↔Go IPv4 WAN test succeeded across two real Internet networks, with srflx candidates and no TURN. Browser integration is tested separately in a local environment; this does not establish desktop WAN or every mobile browser's compatibility. See [validation and limitations](docs/p2premote/VALIDATION.md).
 
-## Getting started
+## Install and share
 
-Use the Linux AMD64/ARM64 package matching your machine or [build from source](#building). Keep `p2pRemote`, `p2premote-native`, `libpion-tailrtc.so` and `web/` together. Run as the desktop user inside the graphical session, without root. The host retains TailRemote's native requirements: X11 is the tested capture path, PipeWire/PulseAudio for audio and system codecs. No service is installed automatically.
+Extract the Linux AMD64/ARM64 package matching your architecture and run from its directory:
 
 ```sh
-./p2pRemote init -signal https://mirotalk.example.org -viewer https://viewer.example.org/p2pRemote/
-./p2pRemote start
+./install.sh
+p2pRemote
 ```
 
-Use an authorized MiroTalk server compatible with the [documented protocol](docs/p2premote/SIGNALING.md). Publish `web/` on a trusted static HTTPS origin, optionally under a subpath. No API server or Go agent is needed on the phone. HTTP localhost is permitted for development. The default public viewer is [vroby65.github.io/p2pRemote](https://vroby65.github.io/p2pRemote/); your own static hosting can also be specified.
+Installation is per user. The lowercase command `p2premote` and the **p2pRemote** application menu entry also work. Running without arguments starts its background service and opens a dialog containing the address for controlling this PC.
 
-1. Open the host's printed invitation, received through a trusted channel. Its URL fragment contains the host's public identity pin.
-2. The browser displays a public pairing code. Check it on the intended device and authorize it on the host:
+1. Click **Copia link** (Copy link).
+2. Send it through Telegram, email, WhatsApp or another trusted channel.
+3. The recipient opens the link in a compatible browser and connects to the desktop, including from phones/tablets.
 
-   ```sh
-   ./p2pRemote pair BROWSER_PUBLIC_CODE
-   ```
+**Anyone holding the link can control the PC.** It contains a private credential in its URL fragment, independent of the room identifier. **Nuovo link** (New link) revokes the previous invitation; **Ferma servizio** (Stop service) closes access and revokes it. Closing the dialog leaves the service running. Automatic startup at login remains disabled.
 
-3. Press **Retry** or wait for reconnection. This public code is not a password. Only authorize known browsers; never accept an unknown participant's code from the signaling room.
+Only the host dialog opens locally. The program does not open a local browser or start TailRemote/Tailscale. It uses the configured MiroTalk signaling without opening its site, installing it or changing its configuration. The public viewer is [vroby65.github.io/p2pRemote](https://vroby65.github.io/p2pRemote/); share the complete link shown in the dialog.
 
-Each browser profile keeps a non-exportable private key in IndexedDB. Pair each phone/browser/profile independently. Clearing site data or using private browsing requires a new pairing. WebRTC, Web Crypto Ed25519 and a secure context are required; older browsers may lack support. Streaming downloads need Service Workers and browser download permission.
+Private state lives in `~/.config/p2pRemote/`: host identity, `config.json`, `invitation.json`, `authorized.json`, `runtime/`. `invitation.json` is a private key: never publish or commit it. File staging uses `~/.cache/p2pRemote/`, separate from TailRemote. Reopening the dialog preserves a running invitation; opening after stopping creates a new one. Automatic service recovery after failure preserves the link so reconnection can work.
 
-Private host state lives in `~/.config/p2pRemote/`: `config.json`, `identity.pem`, `identity.key`, `authorized.json`, `runtime/`. Set `-config-dir DIR` **before** the subcommand to override it. `link` prints the invitation again. To revoke a browser, remove its code from `authorized.json`: every request checks authorization, and keepalive also closes media sessions within approximately 5 seconds. Keep clocks synchronized. One viewer is active per host; a new authorized connection replaces the previous one.
+Advanced commands: `start` runs in the foreground, `link` prints the private invitation, `renew-link` rotates it; `pair` remains available for individually approved browser keys. Service logs never print the private link. Place `-config-dir DIR` before the subcommand. To configure another signaling server/static hosting, use `init -signal https://mirotalk.example.org -viewer https://viewer.example.org/project/` on a new profile.
+
+The Linux dialog needs Python 3 and GTK3 (`python3-gi`, `gir1.2-gtk-3.0`); capture and codecs retain native project requirements. Run within the graphical user's session. The viewer requires WebRTC, Web Crypto Ed25519 and secure HTTPS. Streaming downloads need Service Workers and browser download permission. One viewer connection is active per host.
 
 ## Transport and status
 

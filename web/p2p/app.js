@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0
-import { decode, encode, keyID, nonce, sign, verify } from './auth.js?v=0.2.0-rc1';
-import { request, uploadRequest } from './transport.js?v=0.2.0-rc1';
+import { decode, encode, keyID, nonce, sign, verify } from './auth.js?v=0.2.1';
+import { request, uploadRequest } from './transport.js?v=0.2.1';
+import { invitationIdentity } from './invitation.js?v=0.2.1';
 import { mediaMode } from './path-mode.js';
-import { Signaling } from './socket.js?v=0.2.0-rc1';
+import { Signaling } from './socket.js?v=0.2.1';
 const italian = navigator.language.toLowerCase().startsWith('it');
 const tr = (it, en) => italian ? it : en;
 const rootURL = new URL('../', import.meta.url);
@@ -31,11 +32,11 @@ async function browserIdentity() {
 }
 function panel() {
   const style = document.createElement('style');
-  style.textContent = `.p2p-pair{position:fixed;inset:0;z-index:100000;background:#17171bf5;display:grid;place-items:center;color:#eee;font:15px system-ui}.p2p-pair article{width:min(560px,calc(100vw - 48px));padding:24px;border:1px solid #555;border-radius:16px;background:#28282e}.p2p-pair h1{margin-top:0}.p2p-pair input,.p2p-pair textarea{box-sizing:border-box;width:100%;margin:8px 0;padding:10px;background:#151519;color:#eee;border:1px solid #777;border-radius:6px}.p2p-pair textarea{resize:none;font:12px monospace}.p2p-pair button{padding:9px 14px;margin:6px 6px 6px 0;border-radius:8px;border:1px solid #d88b41;background:#39312c;color:#fff;cursor:pointer}.p2p-pair p{line-height:1.45}.p2p-status{pointer-events:none;position:fixed;left:8px;top:72px;z-index:50000;background:#29292f;color:#eee;border:1px solid #d88b41;border-radius:8px;padding:5px 9px;font:12px system-ui}.p2p-pair [hidden]{display:none!important}`;
+  style.textContent = `.p2p-pair{position:fixed;inset:0;z-index:100000;background:#17171bf5;display:grid;place-items:center;color:#eee;font:15px system-ui}.p2p-pair article{width:min(560px,calc(100vw - 48px));padding:24px;border:1px solid #555;border-radius:16px;background:#28282e}.p2p-pair h1{margin-top:0}.p2p-pair input,.p2p-pair textarea{box-sizing:border-box;width:100%;margin:8px 0;padding:10px;background:#151519;color:#eee;border:1px solid #777;border-radius:6px}.p2p-pair textarea{resize:none;font:12px monospace}.p2p-pair button{padding:9px 14px;margin:6px 6px 6px 0;border-radius:8px;border:1px solid #d88b41;background:#39312c;color:#fff;cursor:pointer}.p2p-pair p{line-height:1.45}.p2p-status{pointer-events:none;position:fixed;left:8px;top:72px;z-index:50000;background:#29292f;color:#eee;border:1px solid #d88b41;border-radius:8px;padding:5px 9px;font:12px system-ui}.p2p-pair.invite-mode .p2p-manual{display:none}.p2p-pair [hidden]{display:none!important}`;
   document.head.append(style);
   const overlay = document.createElement('section');
   overlay.className = 'p2p-pair';
-  overlay.innerHTML = `<article><h1>p2pRemote</h1><p class="p2p-message" role="status" aria-live="polite"></p><label>${tr('Collegamento del computer', 'Host invitation link')}<input class="p2p-invitation" type="url" autocomplete="off"></label><button class="p2p-open">${tr('Apri collegamento', 'Open invitation')}</button><section class="p2p-identity" hidden><p>${tr('Autorizza questo browser sul computer remoto usando il codice pubblico seguente. La stanza da sola non concede accesso.', 'Authorize this browser on the remote computer using the public code below. Room knowledge alone does not grant access.')}</p><label>${tr('Codice pubblico del browser', 'Browser public pairing code')}<textarea class="p2p-code" readonly rows="3"></textarea></label><button class="p2p-copy">${tr('Copia codice', 'Copy code')}</button><button class="p2p-retry">${tr('Riprova', 'Retry')}</button><p class="p2p-host"></p><details><summary>TURN (${tr('opzionale', 'optional')})</summary><label>URL<input class="p2p-turn" placeholder="turns:relay.example.org:443?transport=tcp"></label><label>Username<input class="p2p-turn-user" autocomplete="off"></label><label>Password<input class="p2p-turn-password" type="password" autocomplete="off"></label><p>${tr('Solo credenziali autorizzate; restano in memoria.', 'Authorized credentials only; kept in memory.')}</p></details></section><p><a href="https://github.com/vroby65/p2pRemote" target="_blank" rel="noopener noreferrer">Source · AGPL-3.0</a></p></article>`;
+  overlay.innerHTML = `<article><h1>p2pRemote</h1><p class="p2p-message" role="status" aria-live="polite"></p><label>${tr('Collegamento del computer', 'Host invitation link')}<input class="p2p-invitation" type="url" autocomplete="off"></label><button class="p2p-open">${tr('Apri collegamento', 'Open invitation')}</button><section class="p2p-identity" hidden><p class="p2p-manual">${tr('Autorizza questo browser sul computer remoto usando il codice pubblico seguente. La stanza da sola non concede accesso.', 'Authorize this browser on the remote computer using the public code below. Room knowledge alone does not grant access.')}</p><label class="p2p-manual">${tr('Codice pubblico del browser', 'Browser public pairing code')}<textarea class="p2p-code" readonly rows="3"></textarea></label><button class="p2p-copy p2p-manual">${tr('Copia codice', 'Copy code')}</button><button class="p2p-retry">${tr('Riprova', 'Retry')}</button><p class="p2p-host"></p><details><summary>TURN (${tr('opzionale', 'optional')})</summary><label>URL<input class="p2p-turn" placeholder="turns:relay.example.org:443?transport=tcp"></label><label>Username<input class="p2p-turn-user" autocomplete="off"></label><label>Password<input class="p2p-turn-password" type="password" autocomplete="off"></label><p>${tr('Solo credenziali autorizzate; restano in memoria.', 'Authorized credentials only; kept in memory.')}</p></details></section><p><a href="https://github.com/vroby65/p2pRemote" target="_blank" rel="noopener noreferrer">Source · AGPL-3.0</a></p></article>`;
   document.body.append(overlay);
   const badge = document.createElement('output');
   badge.setAttribute('role','status');
@@ -94,7 +95,7 @@ export async function init() {
   }
   const pageToken = nonce();
   if ('serviceWorker' in navigator) {
-    downloadSupport = navigator.serviceWorker.register(new URL('p2p-sw.js?v=0.2.0-rc1', rootURL), { scope: rootURL.pathname }).then(() => navigator.serviceWorker.ready).then(() => true).catch(() => false);
+    downloadSupport = navigator.serviceWorker.register(new URL('p2p-sw.js?v=0.2.1', rootURL), { scope: rootURL.pathname }).then(() => navigator.serviceWorker.ready).then(() => true).catch(() => false);
     navigator.serviceWorker.addEventListener('message', async event => {
       if (event.data?.kind !== 'p2p-download' || !event.ports[0]) return;
       const port = event.ports[0];
@@ -131,7 +132,9 @@ export async function init() {
     const hostPublic = decode(params.get('host'));
     if (hostPublic.length !== 32) throw new Error('Invalid host identity');
     const hostID = await keyID(hostPublic);
-    const keys = await browserIdentity();
+    const sharedInvitation = params.get('invite');
+    const keys = sharedInvitation ? await invitationIdentity(sharedInvitation) : await browserIdentity();
+    if (sharedInvitation) ui.overlay.classList.add('invite-mode');
     const publicBytes = new Uint8Array(await crypto.subtle.exportKey('raw', keys.publicKey));
     const ownID = await keyID(publicBytes);
     const code = encode(publicBytes);
@@ -208,7 +211,7 @@ export async function init() {
         if (active !== session) return;
         const assertion = await sign(keys.privateKey, publicBytes, { v: 1, kind: 'offer', room, from: ownID, to: hostID, nonce: session.nonce, iat: Math.floor(Date.now() / 1000), sdp: pc.localDescription.sdp });
         signaling.emit('relaySDP', { peer_id: peerID, session_description: { type: 'offer', sdp: '', p2pRemote: assertion } });
-        status(tr('In attesa dell’autorizzazione del browser…', 'Waiting for browser authorization…'));
+        status(sharedInvitation ? tr('Connessione al computer…', 'Connecting to the computer…') : tr('In attesa dell’autorizzazione del browser…', 'Waiting for browser authorization…'));
       } catch { lost(session); }
     }
     function connect() {

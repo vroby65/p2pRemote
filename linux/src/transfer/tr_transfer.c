@@ -111,7 +111,8 @@ void tr_transfer_resolve_user_dir(const char *env_override, const char *subdir, 
         mkdir(out, 0755);
         return;
     }
-    snprintf(out, cap, "/tmp/tailremote-%s-%u", subdir, (unsigned)getuid());
+    const char *app = getenv("P2PREMOTE_CONFIG_DIR") ? "p2pRemote" : "tailremote";
+    snprintf(out, cap, "/tmp/%s-%s-%u", app, subdir, (unsigned)getuid());
     mkdir(out, 0700);
 }
 

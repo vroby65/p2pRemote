@@ -17,6 +17,16 @@ int main(void) {
     assert(home != NULL);
     assert(setenv("HOME", home, 1) == 0);
 
+    assert(setenv("P2PREMOTE_CONFIG_DIR", home, 1) == 0);
+    char p2p_drops[1024], p2p_parent[1024], original[1024];
+    tr_transfer_ensure_staging_dir(p2p_drops, sizeof(p2p_drops));
+    snprintf(p2p_parent, sizeof(p2p_parent), "%s/.cache/p2pRemote", home);
+    snprintf(original, sizeof(original), "%s/.cache/tailremote", home);
+    assert(strstr(p2p_drops, "/.cache/p2pRemote/drops") != NULL);
+    assert(access(original, F_OK) != 0);
+    assert(rmdir(p2p_drops) == 0 && rmdir(p2p_parent) == 0);
+    assert(unsetenv("P2PREMOTE_CONFIG_DIR") == 0);
+
     tr_transfer_t *transfer = tr_transfer_create();
     assert(transfer != NULL);
     static const uint8_t png_bytes[] = {0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a, 0x01, 0x02};

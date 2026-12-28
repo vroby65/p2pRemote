@@ -78,6 +78,15 @@ func Load(dir string) (*Host, error) {
 	return h, nil
 }
 func (h *Host) Authorized(id string) (ed25519.PublicKey, error) {
+	invitation, err := readInvitation(h.Dir)
+	if err == nil {
+		key := invitation.Public().Key.(ed25519.PublicKey)
+		if webauth.KeyID(key) == id {
+			return key, nil
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
 	raw, err := os.ReadFile(filepath.Join(h.Dir, "authorized.json"))
 	if err != nil {
 		return nil, err

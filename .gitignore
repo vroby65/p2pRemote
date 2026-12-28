@@ -15,3 +15,6 @@ linux/build-*/
 *.pem
 poc/bin/
 poc/evidence/
+
+# Private share-link credential
+invitation.json

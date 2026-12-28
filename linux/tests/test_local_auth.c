@@ -110,6 +110,11 @@ static void test_local_key_persistence_and_guards(void) {
 }
 
 int main(void) {
+    char config_dir[PATH_MAX];
+    assert(setenv("P2PREMOTE_CONFIG_DIR", "/application/p2pRemote", 1) == 0);
+    assert(tr_settings_config_dir(config_dir, sizeof(config_dir)));
+    assert(strcmp(config_dir, "/application/p2pRemote/runtime") == 0);
+    assert(unsetenv("P2PREMOTE_CONFIG_DIR") == 0);
     test_local_key_validation();
     test_local_key_persistence_and_guards();
     printf("test_local_auth: PASS\n");

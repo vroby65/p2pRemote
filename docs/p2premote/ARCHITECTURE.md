@@ -64,3 +64,14 @@ Lo stato mostra separatamente la coppia ICE di API e desktop, perché possono av
 Il codice del viewer HTTPS è fidato: un hosting compromesso può usare la chiave non esportabile dall’interno del browser. MiroTalk compromesso può vedere SDP/IP e impedire il collegamento, ma non firmare come un peer autorizzato. Denial of service, dispositivi compromessi e furto delle chiavi host non sono risolti dall’autenticazione di trasporto. Proteggere account Linux, configurazione privata e origin del viewer. Non esporre il backend loopback.
 
 Le distribuzioni supportate sono pacchetti Linux AMD64/ARM64 con Go c-shared e librerie native di sistema. macOS/Windows sono solo sorgenti ereditati. La CI costruisce e verifica entrambi gli host; il prototipo mantiene anche compilazioni senza CGO. Il sorgente corrispondente è collegato dalla UI, come richiesto dalla AGPL. Originale TailRemote, servizi installati e configurazione MiroTalk restano indipendenti.
+
+
+## Avvio senza parametri e invito privato
+
+Il percorso predefinito apre il dialogo GTK e avvia soltanto `p2premote.service`. Non apre siti o altri programmi di accesso remoto. Il link viene letto attraverso una pipe privata dal comando locale, mai passato negli argomenti di processo o stampato nei log del servizio.
+
+`invitation.json` contiene una JWK Ed25519 generata con la libreria standard e serializzata da Go JOSE, con permessi0600. Il link include questa credenziale nel frammento URL insieme al pin host. Il destinatario importa la chiave tramite Web Crypto, firma l’SDP con il protocollo JWS già presente e verifica l’answer dell’host. Il signaling riceve soltanto l’SDP firmato, non la chiave privata del link. La conoscenza della stanza rimane insufficiente. L’autorizzazione normale è quindi il possesso dell’invito, non un comando di pairing eseguito dall’utente.
+
+La rotazione atomica del file revoca la vecchia identità; le API e il keepalive ricontrollano la chiave. Il dialogo conserva il link se il servizio è già attivo, lo rinnova all’avvio dopo un arresto e permette Copia/Nuovo link/Ferma. Chiudere la finestra non ferma il servizio. Le identità browser individuali restano un’opzione avanzata separata.
+
+Impostazioni native in `<config>/runtime`, staging in `~/.cache/p2pRemote`, variabili di configurazione sostituite prima dell’exec: il fork non usa i file di configurazione/cache dell’applicazione TailRemote installata.

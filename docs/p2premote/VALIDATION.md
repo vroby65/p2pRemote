@@ -84,3 +84,20 @@ Il controllo temporale ereditato `test_peers_auth` è risultato instabile sotto 
 - Pacchetto locale verificato: checksum binari corretti; API loopback senza capacità privata HTTP 403; CLI rifiuta origin invalido senza creare un’identità parziale, preserva l’identità esistente, chiave privata 0600, codice pairing invalido rifiutato, URL HTTPS sotto un percorso conservato.
 
 Restano i limiti manuali indicati sopra, incluso il salvataggio finale del file nel gestore download. La pubblicazione è una prerelease sperimentale e non estende la prova WAN Go↔Go a un collaudo desktop WAN o mobile non eseguito.
+
+## Correzione del flusso di condivisione — 0.2.1
+
+Su richiesta dell’utente, il comando senza parametri e la voce menu devono aprire una finestra con il link da inviare, avviando soltanto il servizio p2pRemote. Nessun browser aperto sul mittente, nessun comando di pairing per il destinatario. MiroTalk rimane solo il signaling già autorizzato; sito, configurazione e servizio MiroTalk non vengono aperti o modificati. TailRemote installato rimane indipendente.
+
+Controlli eseguiti prima della distribuzione:
+
+- Test del vero comando Go senza argomenti: invoca il dialogo adiacente con la configurazione utente.
+- Test GTK su Xvfb: finestra, Copia link, Nuovo link, Ferma servizio; nessuna apertura di browser nel controller.
+- Test Go: JWK privata0600, riapertura con link invariato, invito autorizzato, firma JWS valida, stanza insufficiente, vecchio link revocato dopo rotazione.
+- Test Web Crypto: import non esportabile della chiave d’invito, firma/verifica SDP; inviti invalidi o pubblici senza chiave privata rifiutati.
+- Test di isolamento: ambiente ereditato non devia le impostazioni nei file TailRemote; directory di stato/cache p2pRemote distinte; il servizio non stampa il link privato.
+- Build locale: Go race/vet, 58 test Node, test Python/GTK e 37 CTest tutti riusciti.
+- Browser reale con host su Xvfb, signaling MiroTalk esistente e `authorized.json` vuoto: apertura del link, video1280×720 readyState4, pannello pairing non visibile. Nessun comando pair eseguito.
+- Secondo browser con stesso host/stanza ma senza credenziale del link: nessun accesso, videoWidth0. Rotazione dell’invito: vecchio browser disconnesso e ritorno al pannello di connessione. Apertura del nuovo invito: collegamento ristabilito, video1280×720 readyState4 senza pairing.
+
+Una vecchia istanza p2pRemote avviata manualmente occupava il listener; arrestata soltanto quella per svolgere il collaudo. Il dialogo ora controlla che il proprio backend risponda prima di presentare il servizio come attivo.

@@ -88,13 +88,14 @@ void tr_transfer_prune_staging(const char *drops_dir, time_t max_age_sec, const 
 }
 
 void tr_transfer_ensure_staging_dir(char *out, size_t cap) {
+    const char *app = getenv("P2PREMOTE_CONFIG_DIR") ? "p2pRemote" : "tailremote";
     const char *home = getenv("HOME");
     if (home && home[0] == '/') {
         char cache_dir[PATH_MAX];
         char tr_dir[PATH_MAX];
         int n1 = snprintf(cache_dir, sizeof(cache_dir), "%s/.cache", home);
-        int n2 = snprintf(tr_dir, sizeof(tr_dir), "%s/.cache/tailremote", home);
-        int n3 = snprintf(out, cap, "%s/.cache/tailremote/drops", home);
+        int n2 = snprintf(tr_dir, sizeof(tr_dir), "%s/.cache/%s", home, app);
+        int n3 = snprintf(out, cap, "%s/.cache/%s/drops", home, app);
         if (n1 > 0 && (size_t)n1 < sizeof(cache_dir) &&
             n2 > 0 && (size_t)n2 < sizeof(tr_dir) &&
             n3 > 0 && (size_t)n3 < cap) {
@@ -105,7 +106,7 @@ void tr_transfer_ensure_staging_dir(char *out, size_t cap) {
             }
         }
     }
-    snprintf(out, cap, "/tmp/tailremote-clipboard-%u", (unsigned)getuid());
+    snprintf(out, cap, "/tmp/%s-clipboard-%u", app, (unsigned)getuid());
     (void)mkdir(out, 0700);
 }
 

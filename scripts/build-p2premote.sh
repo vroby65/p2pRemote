@@ -13,14 +13,16 @@ rm "$out/libpion-tailrtc.next.h"
 mv "$out/libpion-tailrtc.next.so" "$out/libpion-tailrtc.so"
 mv "$out/p2pRemote.next" "$out/p2pRemote"
 cmake -S "$root/linux" -B "$build" -DCMAKE_BUILD_TYPE=Release \
-  -DP2PREMOTE_PION_LIBRARY="$out/libpion-tailrtc.so" -DTAILREMOTE_VERSION=0.2.0
+  -DP2PREMOTE_PION_LIBRARY="$out/libpion-tailrtc.so" -DTAILREMOTE_VERSION=0.2.1
 cmake --build "$build" --parallel "${BUILD_JOBS:-2}"
 cmake -E create_symlink "$out/libpion-tailrtc.so" "$build/libpion-tailrtc.so"
 env -u DISPLAY -u XAUTHORITY -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE ctest --test-dir "$build" --output-on-failure
 install -m755 "$build/p2premote-native" "$out/p2premote-native"
 cp -a "$root/web" "$out/"
+install -m755 "$root/desktop/p2premote-dialog.py" "$out/p2premote-dialog.py"
+install -m755 "$root/scripts/install-user.sh" "$out/install.sh"
 cp "$root/LICENSE" "$root/README.md" "$root/README.en.md" "$root/THIRD_PARTY_LICENSES.md" "$out/"
 cp "$root/poc/THIRD_PARTY_LICENSES.txt" "$out/GO_LICENSES.txt"
 printf '%s\n' "$revision" > "$out/SOURCE_REVISION"
-(cd "$out" && sha256sum p2pRemote p2premote-native libpion-tailrtc.so > SHA256SUMS)
+(cd "$out" && sha256sum p2pRemote p2premote-native libpion-tailrtc.so p2premote-dialog.py install.sh > SHA256SUMS)
 tar -C "$root/dist" -czf "$root/dist/p2pRemote-linux-$arch.tar.gz" "p2pRemote-linux-$arch"

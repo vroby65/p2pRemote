@@ -11,7 +11,6 @@ import (
 	"github.com/vroby65/p2pRemote/poc/internal/identity"
 	"github.com/vroby65/p2pRemote/poc/internal/webauth"
 	"log"
-	"net/url"
 	"os"
 	"path/filepath"
 	"syscall"
@@ -28,7 +27,15 @@ func main() {
 	root.Parse(os.Args[1:])
 	args := root.Args()
 	if len(args) == 0 {
-		log.Fatal("usage: p2pRemote [-config-dir DIR] init|pair|link|start")
+		executable, e := os.Executable()
+		if e != nil {
+			log.Fatal(e)
+		}
+		script := filepath.Join(filepath.Dir(executable), "p2premote-dialog.py")
+		if e = syscall.Exec("/usr/bin/python3", []string{"python3", script, "--config-dir", dir}, os.Environ()); e != nil {
+			log.Fatal(e)
+		}
+		return
 	}
 	switch args[0] {
 	case "init":
@@ -63,7 +70,7 @@ func main() {
 		if _, err = browserhost.Load(dir); err != nil {
 			log.Fatal(err)
 		}
-		fmt.Println("Identity created. Open the link, then authorize the browser's public pairing code with 'pair'.")
+		fmt.Println("Identity created. Share the private invitation link with the person who will connect.")
 		printLink(dir)
 	case "pair":
 		if len(args) != 2 {
@@ -96,6 +103,11 @@ func main() {
 		fmt.Println("Authorized browser:", webauth.KeyID(pub))
 	case "link":
 		printLink(dir)
+	case "renew-link":
+		if _, err = browserhost.Invitation(dir, true); err != nil {
+			log.Fatal(err)
+		}
+		printLink(dir)
 	case "start":
 		if _, err = browserhost.Load(dir); err != nil {
 			log.Fatal(err)
@@ -114,9 +126,13 @@ func main() {
 		if err = os.MkdirAll(runtime, 0700); err != nil {
 			log.Fatal(err)
 		}
-		env := append(os.Environ(), "P2PREMOTE_CONFIG_DIR="+dir, "TAILREMOTE_SETTINGS_PATH="+filepath.Join(runtime, "settings.json"))
-		printLink(dir)
-		if err = syscall.Exec(native, []string{native, "up", "--port", "7446", "--no-serve", "--allow-local", "--web-dir", web}, env); err != nil {
+		if err = os.Setenv("P2PREMOTE_CONFIG_DIR", dir); err != nil {
+			log.Fatal(err)
+		}
+		if err = os.Setenv("TAILREMOTE_SETTINGS_PATH", filepath.Join(runtime, "settings.json")); err != nil {
+			log.Fatal(err)
+		}
+		if err = syscall.Exec(native, []string{native, "up", "--port", "7446", "--no-serve", "--allow-local", "--web-dir", web}, os.Environ()); err != nil {
 			log.Fatal(err)
 		}
 	default:
@@ -128,12 +144,9 @@ func printLink(dir string) {
 	if err != nil {
 		log.Fatal(err)
 	}
-	u, err := url.Parse(h.Config.ViewerURL)
-	if err != nil || u.Host == "" || (u.Scheme != "https" && !(u.Scheme == "http" && (u.Hostname() == "127.0.0.1" || u.Hostname() == "localhost"))) {
-		log.Fatal("viewer needs HTTPS or localhost")
+	link, err := h.ShareLink()
+	if err != nil {
+		log.Fatal(err)
 	}
-	fragment := url.Values{"signal": {h.Config.Signal}, "room": {h.Config.Room}, "host": {base64.RawURLEncoding.EncodeToString(h.Key.Public().(ed25519.PublicKey))}, "stun": {h.Config.STUN}}
-	u.Fragment = ""
-	u.RawFragment = ""
-	fmt.Println(u.String() + "#" + fragment.Encode())
+	fmt.Println(link)
 }
