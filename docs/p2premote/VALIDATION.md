@@ -73,3 +73,14 @@ Controlli aggiuntivi dell’integrazione:
 - Le prime build GitHub AMD64/ARM64 hanno compilato l’host e superato i test media/input/cattura disponibili, ma il controllo del companion è fallito per la ricerca della libreria condivisa nella directory di build. Corretto mantenendo `$ORIGIN` nel pacchetto e un collegamento di test nella directory di compilazione; build successive da registrare dopo l’esito effettivo.
 
 Il controllo temporale ereditato `test_peers_auth` è risultato instabile sotto carico (soglia di 10 ms comprendente scheduling e serializzazione JSON). La soglia è stata portata a 200 ms, ancora inferiore ai 250 ms del probe simulato; gli assert sul numero di probe, sulla cache e sui risultati restano presenti. Nessuna modifica al comportamento del prodotto o alla logica di autorizzazione.
+
+
+## Distribuzione sperimentale completata
+
+- Codice distribuito: `d00142a4d507a4f9847113ede75260298ed7959a`, tag [v0.2.0-rc.1](https://github.com/vroby65/p2pRemote/releases/tag/v0.2.0-rc.1).
+- [CI AMD64/ARM64 riuscita](https://github.com/vroby65/p2pRemote/actions/runs/52319652342): entrambi i job conclusi con successo, Go race/vet, suite Node e test nativi. I controlli hardware non disponibili sul runner sono segnalati come skipped, senza affermare un collaudo delle GPU fisiche.
+- Due archivi Linux pubblicati con licenze, revisione sorgente e checksum. Nessuna chiave o credenziale inclusa.
+- Viewer statico HTTPS [pubblicato su GitHub Pages](https://vroby65.github.io/p2pRemote/). Prova reale dal sito pubblico contro il pacchetto Linux: nuova chiave browser abbinata, autenticazione riuscita, API operative e video 1280×720 con readyState 4. Questo prova anche il routing sotto `/p2pRemote/`, senza agente locale sul viewer.
+- Pacchetto locale verificato: checksum binari corretti; API loopback senza capacità privata HTTP 403; CLI rifiuta origin invalido senza creare un’identità parziale, preserva l’identità esistente, chiave privata 0600, codice pairing invalido rifiutato, URL HTTPS sotto un percorso conservato.
+
+Restano i limiti manuali indicati sopra, incluso il salvataggio finale del file nel gestore download. La pubblicazione è una prerelease sperimentale e non estende la prova WAN Go↔Go a un collaudo desktop WAN o mobile non eseguito.

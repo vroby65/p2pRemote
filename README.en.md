@@ -1,6 +1,6 @@
 # p2pRemote
 
-[Italiano](README.md) · [Source](https://github.com/vroby65/p2pRemote)
+[Italiano](README.md) · [Source](https://github.com/vroby65/p2pRemote) · [Linux downloads](https://github.com/vroby65/p2pRemote/releases/tag/v0.2.0-rc.1)
 
 Linux remote access from a **pure browser**, including phones/tablets, using Pion WebRTC for Go. An independent fork of [TailRemoteX11](https://github.com/iamcheyan/tailremotex11) and [TailRemote](https://github.com/LewisOrton/tailremote), retaining the UI and native capture/input/audio/clipboard/file features. **AGPL-3.0**; original history, attribution and notices preserved.
 
@@ -17,7 +17,7 @@ Use the Linux AMD64/ARM64 package matching your machine or [build from source](#
 ./p2pRemote start
 ```
 
-Use an authorized MiroTalk server compatible with the [documented protocol](docs/p2premote/SIGNALING.md). Publish `web/` on a trusted static HTTPS origin, optionally under a subpath. No API server or Go agent is needed on the phone. HTTP localhost is permitted for development. The default `https://vroby65.github.io/p2pRemote/` depends on an available Pages deployment; your own static hosting can always be specified.
+Use an authorized MiroTalk server compatible with the [documented protocol](docs/p2premote/SIGNALING.md). Publish `web/` on a trusted static HTTPS origin, optionally under a subpath. No API server or Go agent is needed on the phone. HTTP localhost is permitted for development. The default public viewer is [vroby65.github.io/p2pRemote](https://vroby65.github.io/p2pRemote/); your own static hosting can also be specified.
 
 1. Open the host's printed invitation, received through a trusted channel. Its URL fragment contains the host's public identity pin.
 2. The browser displays a public pairing code. Check it on the intended device and authorize it on the host:
