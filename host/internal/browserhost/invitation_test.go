@@ -16,9 +16,6 @@ import (
 
 func TestInvitationAuthorizesLinkHolderAndRevokesOldLink(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "authorized.json"), []byte("[]"), 0600); err != nil {
-		t.Fatal(err)
-	}
 	key, err := Invitation(dir, false)
 	if err != nil {
 		t.Fatal(err)
@@ -64,6 +61,10 @@ func TestInvitationAuthorizesLinkHolderAndRevokesOldLink(t *testing.T) {
 	}
 	if _, err = h.Authorized("room-knowledge-alone"); err == nil {
 		t.Fatal("room knowledge granted access")
+	}
+	legacy, _ := json.Marshal([]string{base64.RawURLEncoding.EncodeToString(pub)})
+	if err := os.WriteFile(filepath.Join(dir, "authorized.json"), legacy, 0600); err != nil {
+		t.Fatal(err)
 	}
 	if _, err = Invitation(dir, true); err != nil {
 		t.Fatal(err)

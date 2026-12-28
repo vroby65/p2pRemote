@@ -3,6 +3,7 @@
 import argparse
 import os
 from pathlib import Path
+import signal
 import subprocess
 import threading
 import time
@@ -20,18 +21,18 @@ class HostService:
             capture_output=True, text=True, check=False)
         if result.returncode:
             # Never include command output: link output contains a credential.
-            raise RuntimeError('Impossibile preparare il collegamento di accesso.')
+            raise RuntimeError('Could not create the invitation link.')
         return result.stdout.strip()
 
     def service(self, *args, check=True):
         result = subprocess.run(['systemctl', '--user', *args], capture_output=True, text=True)
         if check and result.returncode:
-            raise RuntimeError('Impossibile avviare o fermare il servizio p2pRemote.')
+            raise RuntimeError('Could not start or stop the p2pRemote service.')
         return result.returncode == 0
 
     def open(self):
         if not (self.config_dir / 'config.json').exists():
-            raise RuntimeError('Configurazione p2pRemote mancante. Reinstalla l’applicazione.')
+            raise RuntimeError('Missing p2pRemote configuration. Reinstall the application.')
         active = self.service('is-active', '--quiet', 'p2premote.service', check=False)
         link = self.cli('link' if active else 'renew-link')
         names = [name for name in ('DISPLAY', 'XAUTHORITY', 'XDG_SESSION_TYPE') if name in os.environ]
@@ -46,14 +47,14 @@ class HostService:
         for _ in range(50):
             try:
                 key = (self.config_dir / 'runtime/local.key').read_text().strip()
-                request = urllib.request.Request('http://127.0.0.1:7446/api/status', headers={'X-TailRemote-Local': key})
+                request = urllib.request.Request('http://127.0.0.1:7446/api/status', headers={'X-p2pRemote-Local': key})
                 with local.open(request, timeout=1) as response:
                     if response.status == 200:
                         return
             except (OSError, ValueError):
                 pass
             time.sleep(.1)
-        raise RuntimeError('Il servizio non risponde. Potrebbe esserci un’altra istanza p2pRemote già aperta.')
+        raise RuntimeError('The service is not responding. Another instance of p2pRemote may be running.')
 
     def renew(self):
         return self.cli('renew-link')
@@ -66,98 +67,172 @@ class HostService:
 def run_dialog(controller):
     import gi
     gi.require_version('Gtk', '3.0')
-    from gi.repository import Gtk, Gdk, GLib
+    gi.require_version('XApp', '1.0')
+    from gi.repository import Gtk, Gdk, GLib, Gio, XApp
 
-    window = Gtk.Window(title='p2pRemote')
-    window.set_default_size(620, 280)
-    window.set_border_width(22)
-    window.set_position(Gtk.WindowPosition.CENTER)
-    window.connect('destroy', Gtk.main_quit)
-    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
-    window.add(box)
-    title = Gtk.Label()
-    title.set_markup('<span size="x-large" weight="bold">Condividi questo computer</span>')
-    title.set_xalign(0)
-    box.pack_start(title, False, False, 0)
-    description = Gtk.Label(label='Invia il link tramite Telegram, posta o WhatsApp.\nChi lo riceve lo apre nel browser e può controllare questo PC.')
-    description.set_xalign(0)
-    description.set_line_wrap(True)
-    box.pack_start(description, False, False, 0)
-    entry = Gtk.Entry()
-    entry.set_editable(False)
-    entry.set_sensitive(False)
-    entry.set_placeholder_text('Avvio del servizio…')
-    entry.set_tooltip_text('Link privato di accesso remoto')
-    entry.get_accessible().set_name('Indirizzo per controllare questo PC')
-    box.pack_start(entry, False, False, 0)
-    status = Gtk.Label(label='Avvio del servizio…')
-    status.set_xalign(0)
-    status.set_line_wrap(True)
-    box.pack_start(status, False, False, 0)
-    buttons = Gtk.ButtonBox(orientation=Gtk.Orientation.HORIZONTAL)
-    buttons.set_layout(Gtk.ButtonBoxStyle.END)
-    buttons.set_spacing(10)
-    box.pack_end(buttons, False, False, 0)
-    stop = Gtk.Button(label='Ferma servizio')
-    renew = Gtk.Button(label='Nuovo link')
-    copy = Gtk.Button(label='Copia link')
-    close = Gtk.Button(label='Chiudi')
-    for button in (stop, renew, copy, close):
-        buttons.add(button)
-    close.connect('clicked', lambda _: window.destroy())
-    busy = False
+    class Dialog(Gtk.Application):
+        def __init__(self):
+            super().__init__(application_id='it.vroby.p2pRemote')
+            self.window = None
+            self.icon = None
+            self.menu = None
+            self.busy = False
+            self.shutting_down = False
 
-    def operation(action, message):
-        nonlocal busy
-        if busy:
-            return
-        busy = True
-        for button in (stop, renew, copy):
-            button.set_sensitive(False)
-        status.set_text(message)
+        def do_activate(self):
+            if self.shutting_down:
+                return
+            if self.window is None:
+                self.build()
+                self.hold()
+            self.show_window()
 
-        def complete(value, error):
-            nonlocal busy
-            busy = False
-            if error:
-                status.set_text(str(error))
-                stop.set_sensitive(True)
+        def build(self):
+            self.window = Gtk.Window(title='p2pRemote')
+            self.window.set_application(self)
+            self.window.set_default_size(620, 280)
+            self.window.set_border_width(22)
+            self.window.set_position(Gtk.WindowPosition.CENTER)
+            self.window.connect('delete-event', lambda *_args: self.hide_window())
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+            self.window.add(box)
+            title = Gtk.Label()
+            title.set_markup('<span size="x-large" weight="bold">Share this computer</span>')
+            title.set_xalign(0)
+            box.pack_start(title, False, False, 0)
+            description = Gtk.Label(label='Send the private link to someone you trust.\nAnyone who opens it in a browser can control this PC.')
+            description.set_xalign(0)
+            description.set_line_wrap(True)
+            box.pack_start(description, False, False, 0)
+            self.entry = Gtk.Entry()
+            self.entry.set_editable(False)
+            self.entry.set_sensitive(False)
+            self.entry.set_placeholder_text('Starting the service…')
+            self.entry.set_tooltip_text('Private remote access link')
+            self.entry.get_accessible().set_name('Link to control this PC')
+            box.pack_start(self.entry, False, False, 0)
+            self.status = Gtk.Label(label='Starting the service…')
+            self.status.set_xalign(0)
+            self.status.set_line_wrap(True)
+            box.pack_start(self.status, False, False, 0)
+            buttons = Gtk.ButtonBox(orientation=Gtk.Orientation.HORIZONTAL)
+            buttons.set_layout(Gtk.ButtonBoxStyle.END)
+            buttons.set_spacing(10)
+            box.pack_end(buttons, False, False, 0)
+            self.stop_button = Gtk.Button(label='Stop service')
+            self.renew_button = Gtk.Button(label='New link')
+            self.copy_button = Gtk.Button(label='Copy link')
+            close_button = Gtk.Button(label='Close')
+            for button in (self.stop_button, self.renew_button, self.copy_button, close_button):
+                buttons.add(button)
+            close_button.connect('clicked', lambda _button: self.hide_window())
+            self.copy_button.connect('clicked', self.copy_link)
+            self.renew_button.connect('clicked', lambda _button: self.operation(
+                controller.renew, 'Revoking the previous link…'))
+            self.stop_button.connect('clicked', lambda _button: self.operation(
+                controller.stop, 'Stopping the service…', stop=True))
+            for button in (self.stop_button, self.renew_button, self.copy_button):
+                button.set_sensitive(False)
+            source = Gtk.LinkButton.new_with_label('https://github.com/vroby65/p2pRemote', 'Source code (AGPL-3.0)')
+            source.set_halign(Gtk.Align.START)
+            box.pack_start(source, False, False, 0)
+            self.menu = Gtk.Menu()
+            open_item = Gtk.MenuItem(label='Open p2pRemote')
+            open_item.connect('activate', lambda _item: self.show_window())
+            self.stop_item = Gtk.MenuItem(label='Stop service and quit')
+            self.stop_item.connect('activate', lambda _item: self.operation(
+                controller.stop, 'Stopping the service…', stop=True))
+            self.menu.append(open_item)
+            self.menu.append(self.stop_item)
+            self.menu.show_all()
+            self.icon = XApp.StatusIcon.new_with_name('p2pRemote')
+            self.icon.set_icon_name('preferences-desktop-remote-desktop')
+            self.icon.set_tooltip_text('p2pRemote')
+            self.icon.set_primary_menu(self.menu)
+            self.icon.set_secondary_menu(self.menu)
+            self.icon.connect('activate', lambda *_args: self.show_window())
+            self.window.show_all()
+            self.operation(controller.open, 'Starting the service…')
+
+        def show_window(self):
+            if self.window is None:
+                return
+            self.window.deiconify()
+            self.window.show_all()
+            self.window.present()
+
+        def hide_window(self):
+            if self.window is not None:
+                self.window.hide()
+            return True
+
+        def copy_link(self, _button):
+            clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+            clipboard.set_text(self.entry.get_text(), -1)
+            clipboard.store()
+            self.status.set_text('Link copied. Share it only with someone you trust.')
+
+        def set_controls(self, enabled):
+            for button in (self.stop_button, self.renew_button, self.copy_button):
+                button.set_sensitive(enabled)
+            self.stop_item.set_sensitive(enabled)
+            self.icon.set_visible(True)
+
+        def operation(self, action, message, stop=False):
+            if self.busy or self.shutting_down:
+                return
+            self.busy = True
+            self.set_controls(False)
+            self.status.set_text(message)
+            if stop:
+                self.show_window()
+
+            def complete(value, error):
+                self.busy = False
+                if self.shutting_down:
+                    return False
+                if error:
+                    self.status.set_text(str(error))
+                    self.set_controls(True)
+                    self.show_window()
+                    return False
+                if stop:
+                    self.entry.set_text('')
+                    self.entry.set_sensitive(False)
+                    self.status.set_text('Service stopped. The link has been revoked.')
+                    self.shutting_down = True
+                    self.icon.set_visible(False)
+                    self.window.hide()
+                    self.release()
+                    self.quit()
+                    return False
+                self.entry.set_text(value)
+                self.entry.set_position(0)
+                self.entry.set_sensitive(True)
+                self.status.set_text('The service is running. Closing this window keeps it active.\nStop the service to revoke the link and disconnect the viewer.')
+                self.set_controls(True)
                 return False
-            if value is None:
-                entry.set_text('')
-                entry.set_sensitive(False)
-                status.set_text('Servizio fermato. Il link è stato revocato.')
-            else:
-                entry.set_text(value)
-                entry.set_position(0)
-                entry.set_sensitive(True)
-                status.set_text('Servizio attivo. Il link è privato: condividilo solo con la persona desiderata.\nChiudere questa finestra lascia il servizio attivo.')
-                for button in (stop, renew, copy):
-                    button.set_sensitive(True)
-            return False
 
-        def work():
-            try:
-                value, error = action(), None
-            except Exception as exc:
-                value, error = None, exc
-            GLib.idle_add(complete, value, error)
-        threading.Thread(target=work, daemon=True).start()
+            def work():
+                try:
+                    value, error = action(), None
+                except Exception as exc:
+                    value, error = None, exc
+                GLib.idle_add(complete, value, error)
 
-    def copy_link(_):
-        clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
-        clipboard.set_text(entry.get_text(), -1)
-        clipboard.store()
-        status.set_text('Link copiato. Invialo alla persona che deve collegarsi.')
+            threading.Thread(target=work, daemon=True).start()
 
-    copy.connect('clicked', copy_link)
-    renew.connect('clicked', lambda _: operation(controller.renew, 'Revoca del link precedente…'))
-    stop.connect('clicked', lambda _: operation(controller.stop, 'Arresto del servizio…'))
-    for button in (stop, renew, copy):
-        button.set_sensitive(False)
-    window.show_all()
-    operation(controller.open, 'Avvio del servizio…')
-    Gtk.main()
+        def do_shutdown(self):
+            if self.icon is not None:
+                self.icon.set_visible(False)
+            if self.menu is not None:
+                self.menu.destroy()
+            Gtk.Application.do_shutdown(self)
+
+    application = Dialog()
+    for signum in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(signum, lambda *_args: GLib.idle_add(application.quit))
+    return application.run()
 
 
 if __name__ == '__main__':

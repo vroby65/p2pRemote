@@ -55,18 +55,18 @@ bool tr_settings_config_dir(char *out, size_t cap) {
     }
     const char *xdg = getenv("XDG_CONFIG_HOME");
     if (xdg && xdg[0]) {
-        int n = snprintf(out, cap, "%s/tailremote", xdg);
+        int n = snprintf(out, cap, "%s/p2premote", xdg);
         return n > 0 && (size_t)n < cap;
     }
     const char *home = getenv("HOME");
     if (!home || !home[0]) return false;
-    int n = snprintf(out, cap, "%s/.config/tailremote", home);
+    int n = snprintf(out, cap, "%s/.config/p2premote", home);
     return n > 0 && (size_t)n < cap;
 }
 
 bool tr_settings_path(char *out, size_t cap) {
     if (!out || cap == 0) return false;
-    const char *override = getenv("TAILREMOTE_SETTINGS_PATH");
+    const char *override = getenv("P2PREMOTE_SETTINGS_PATH");
     if (override && override[0]) {
         int n = snprintf(out, cap, "%s", override);
         return n > 0 && (size_t)n < cap;
@@ -430,7 +430,7 @@ bool tr_settings_load_share_tab_is_direct(void) {
 
 bool tr_settings_local_key_path(char *out, size_t cap) {
     if (!out || cap == 0) return false;
-    const char *override = getenv("TAILREMOTE_SETTINGS_PATH");
+    const char *override = getenv("P2PREMOTE_SETTINGS_PATH");
     if (override && override[0]) {
         const char *slash = strrchr(override, '/');
         if (slash && slash != override) {

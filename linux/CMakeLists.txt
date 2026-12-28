@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(TailRemoteLinux LANGUAGES C)
+project(p2pRemoteLinux LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -231,26 +231,26 @@ set(TR_LINUX_SOURCES
   ${TR_WL_GENERATED_HDRS}
 )
 
-add_executable(tailremote ${TR_LINUX_SOURCES})
-set_target_properties(tailremote PROPERTIES OUTPUT_NAME p2premote-native BUILD_WITH_INSTALL_RPATH TRUE INSTALL_RPATH "$ORIGIN")
-target_compile_definitions(tailremote PRIVATE P2PREMOTE_PION=1)
-target_include_directories(tailremote PRIVATE
+add_executable(p2premote ${TR_LINUX_SOURCES})
+set_target_properties(p2premote PROPERTIES OUTPUT_NAME p2premote-native BUILD_WITH_INSTALL_RPATH TRUE INSTALL_RPATH "$ORIGIN")
+target_compile_definitions(p2premote PRIVATE P2PREMOTE_PION=1)
+target_include_directories(p2premote PRIVATE
   ${DRM_INCLUDE_DIRS}
   "${CMAKE_CURRENT_SOURCE_DIR}/include"
   "${CMAKE_CURRENT_SOURCE_DIR}/src"
   "${TR_SHARED_DIR}"
   "${CMAKE_CURRENT_BINARY_DIR}"
 )
-if(NOT DEFINED TAILREMOTE_VERSION)
-  set(TAILREMOTE_VERSION "2.0.0")
+if(NOT DEFINED P2PREMOTE_VERSION)
+  set(P2PREMOTE_VERSION "2.0.0")
 endif()
-target_compile_definitions(tailremote PRIVATE
-  TAILREMOTE_VERSION="${TAILREMOTE_VERSION}"
-  TAILREMOTE_HAS_VAAPI=1
-  TAILREMOTE_HAS_X11=1
+target_compile_definitions(p2premote PRIVATE
+  P2PREMOTE_VERSION="${P2PREMOTE_VERSION}"
+  P2PREMOTE_HAS_VAAPI=1
+  P2PREMOTE_HAS_X11=1
   _GNU_SOURCE
 )
-target_compile_options(tailremote PRIVATE
+target_compile_options(p2premote PRIVATE
   -Wall -Wextra -Werror
   $<$<C_COMPILER_ID:GNU>:-Wno-format-truncation>
   $<$<CONFIG:Release>:${TR_RELEASE_OPT_FLAG} -ffunction-sections -fdata-sections -fvisibility=hidden -fno-exceptions -fno-unwind-tables -fno-asynchronous-unwind-tables -fomit-frame-pointer -fno-ident -fmerge-all-constants>
@@ -261,12 +261,12 @@ set_source_files_properties(src/encoder/tr_sw_csc.c PROPERTIES
 )
 set_source_files_properties(${TR_WL_GENERATED_SRCS} PROPERTIES COMPILE_OPTIONS "-Wno-unused-parameter")
 
-target_link_options(tailremote PRIVATE
+target_link_options(p2premote PRIVATE
   $<$<CONFIG:Release>:-Wl,--gc-sections -Wl,--as-needed -Wl,--build-id=none>
   $<$<AND:$<CONFIG:Release>,$<BOOL:${TR_HAVE_LD_PACK_REL}>>:-Wl,-z,pack-relative-relocs>
   $<$<AND:$<CONFIG:Release>,$<C_COMPILER_ID:GNU>>:-flto=auto>
 )
-target_link_libraries(tailremote PRIVATE
+target_link_libraries(p2premote PRIVATE
   tailrtc
   tailopus
   tailhttp
@@ -277,15 +277,15 @@ target_link_libraries(tailremote PRIVATE
   m
 )
 if(PIPEWIRE_FOUND)
-  target_compile_definitions(tailremote PRIVATE TAILREMOTE_HAS_PIPEWIRE=1)
-  target_link_libraries(tailremote PRIVATE PkgConfig::PIPEWIRE)
+  target_compile_definitions(p2premote PRIVATE P2PREMOTE_HAS_PIPEWIRE=1)
+  target_link_libraries(p2premote PRIVATE PkgConfig::PIPEWIRE)
 endif()
 if(SYSTEMD_FOUND)
-  target_compile_definitions(tailremote PRIVATE TAILREMOTE_HAS_SDBUS=1)
-  target_link_libraries(tailremote PRIVATE PkgConfig::SYSTEMD)
+  target_compile_definitions(p2premote PRIVATE P2PREMOTE_HAS_SDBUS=1)
+  target_link_libraries(p2premote PRIVATE PkgConfig::SYSTEMD)
 endif()
 if(TR_HAS_FRACTIONAL_SCALE)
-  target_compile_definitions(tailremote PRIVATE TAILREMOTE_HAS_FRACTIONAL_SCALE=1)
+  target_compile_definitions(p2premote PRIVATE P2PREMOTE_HAS_FRACTIONAL_SCALE=1)
 endif()
 
 include(CTest)
@@ -401,7 +401,7 @@ if(BUILD_TESTING)
     "${CMAKE_CURRENT_SOURCE_DIR}/../shared"
   )
   target_compile_definitions(test_direct_token_persistence PRIVATE
-    TAILREMOTE_VERSION="${TAILREMOTE_VERSION}"
+    P2PREMOTE_VERSION="${P2PREMOTE_VERSION}"
     _GNU_SOURCE
   )
   target_compile_options(test_direct_token_persistence PRIVATE
@@ -427,7 +427,7 @@ if(BUILD_TESTING)
   )
   target_link_libraries(test_cli_subcommands PRIVATE pthread)
   add_test(NAME test_p2p_native_boundary COMMAND ${CMAKE_COMMAND}
-    -DNATIVE=$<TARGET_FILE:tailremote> -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/p2p_native_boundary.cmake")
+    -DNATIVE=$<TARGET_FILE:p2premote> -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/p2p_native_boundary.cmake")
 
   add_executable(test_vaapi_hevc_geom
     tests/test_vaapi_hevc_geom.c
@@ -598,11 +598,11 @@ if(BUILD_TESTING)
     m
   )
   if(PIPEWIRE_FOUND)
-    target_compile_definitions(test_portal_pipewire PRIVATE TAILREMOTE_HAS_PIPEWIRE=1)
+    target_compile_definitions(test_portal_pipewire PRIVATE P2PREMOTE_HAS_PIPEWIRE=1)
     target_link_libraries(test_portal_pipewire PRIVATE PkgConfig::PIPEWIRE)
   endif()
   if(SYSTEMD_FOUND)
-    target_compile_definitions(test_portal_pipewire PRIVATE TAILREMOTE_HAS_SDBUS=1)
+    target_compile_definitions(test_portal_pipewire PRIVATE P2PREMOTE_HAS_SDBUS=1)
     target_link_libraries(test_portal_pipewire PRIVATE PkgConfig::SYSTEMD)
     add_test(NAME test_portal_gnome COMMAND dbus-run-session
       "--config-file=${CMAKE_CURRENT_SOURCE_DIR}/tests/contracts/portal-bus.conf"
@@ -652,7 +652,7 @@ if(BUILD_TESTING)
     "${CMAKE_CURRENT_SOURCE_DIR}/../shared"
   )
   target_compile_definitions(test_peers_auth PRIVATE
-    TAILREMOTE_VERSION="${TAILREMOTE_VERSION}"
+    P2PREMOTE_VERSION="${P2PREMOTE_VERSION}"
     _GNU_SOURCE
   )
   target_compile_options(test_peers_auth PRIVATE
@@ -746,9 +746,9 @@ if(BUILD_TESTING)
 endif()
 
 if(LIBEI_FOUND AND SYSTEMD_FOUND)
-  foreach(target tailremote test_portal_pipewire)
+  foreach(target p2premote test_portal_pipewire)
     if(TARGET ${target})
-      target_compile_definitions(${target} PRIVATE TAILREMOTE_HAS_LIBEI=1)
+      target_compile_definitions(${target} PRIVATE P2PREMOTE_HAS_LIBEI=1)
       target_link_libraries(${target} PRIVATE PkgConfig::LIBEI)
     endif()
   endforeach()
@@ -800,12 +800,12 @@ if(BUILD_TESTING)
     src/util/tr_proc_spawn.c
   )
   target_include_directories(test_input_x11 PRIVATE include src)
-  target_compile_definitions(test_input_x11 PRIVATE _GNU_SOURCE TAILREMOTE_HAS_X11=1)
+  target_compile_definitions(test_input_x11 PRIVATE _GNU_SOURCE P2PREMOTE_HAS_X11=1)
   target_compile_options(test_input_x11 PRIVATE -Wall -Wextra -Werror -UNDEBUG)
   target_link_libraries(test_input_x11 PRIVATE PkgConfig::X11 PkgConfig::WAYLAND_CLIENT pthread m)
   if(XVFB_RUN AND XCLIP)
     add_test(NAME test_input_x11 COMMAND ${XVFB_RUN} -a -s "-screen 0 640x480x24"
-      ${CMAKE_COMMAND} -E env TAILREMOTE_TEST_X11=1 TAILREMOTE_BACKEND=x11
+      ${CMAKE_COMMAND} -E env P2PREMOTE_TEST_X11=1 P2PREMOTE_BACKEND=x11
       $<TARGET_FILE:test_input_x11>)
     set_tests_properties(test_input_x11 PROPERTIES TIMEOUT 20)
   endif()
@@ -848,20 +848,20 @@ if(BUILD_TESTING)
     ${TR_X11_CAPTURE_DEPS}
   )
   target_include_directories(test_capture_x11 PRIVATE ${DRM_INCLUDE_DIRS} include src "${TR_SHARED_DIR}" "${CMAKE_CURRENT_BINARY_DIR}")
-  target_compile_definitions(test_capture_x11 PRIVATE _GNU_SOURCE TAILREMOTE_HAS_X11=1)
+  target_compile_definitions(test_capture_x11 PRIVATE _GNU_SOURCE P2PREMOTE_HAS_X11=1)
   target_compile_options(test_capture_x11 PRIVATE -Wall -Wextra -Werror -UNDEBUG
     $<$<C_COMPILER_ID:GNU>:-Wno-format-truncation>)
   target_link_libraries(test_capture_x11 PRIVATE PkgConfig::X11 PkgConfig::WAYLAND_CLIENT pthread dl m)
   if(PIPEWIRE_FOUND)
-    target_compile_definitions(test_capture_x11 PRIVATE TAILREMOTE_HAS_PIPEWIRE=1)
+    target_compile_definitions(test_capture_x11 PRIVATE P2PREMOTE_HAS_PIPEWIRE=1)
     target_link_libraries(test_capture_x11 PRIVATE PkgConfig::PIPEWIRE)
   endif()
   if(SYSTEMD_FOUND)
-    target_compile_definitions(test_capture_x11 PRIVATE TAILREMOTE_HAS_SDBUS=1)
+    target_compile_definitions(test_capture_x11 PRIVATE P2PREMOTE_HAS_SDBUS=1)
     target_link_libraries(test_capture_x11 PRIVATE PkgConfig::SYSTEMD)
   endif()
   if(LIBEI_FOUND AND SYSTEMD_FOUND)
-    target_compile_definitions(test_capture_x11 PRIVATE TAILREMOTE_HAS_LIBEI=1)
+    target_compile_definitions(test_capture_x11 PRIVATE P2PREMOTE_HAS_LIBEI=1)
     target_link_libraries(test_capture_x11 PRIVATE PkgConfig::LIBEI)
   endif()
   if(XVFB_RUN)
@@ -890,20 +890,20 @@ if(BUILD_TESTING)
     ${TR_X11_CAPTURE_DEPS}
   )
   target_include_directories(test_idle_inhibit_x11 PRIVATE ${DRM_INCLUDE_DIRS} include src "${TR_SHARED_DIR}" "${CMAKE_CURRENT_BINARY_DIR}")
-  target_compile_definitions(test_idle_inhibit_x11 PRIVATE _GNU_SOURCE TAILREMOTE_HAS_X11=1)
+  target_compile_definitions(test_idle_inhibit_x11 PRIVATE _GNU_SOURCE P2PREMOTE_HAS_X11=1)
   target_compile_options(test_idle_inhibit_x11 PRIVATE -Wall -Wextra -Werror -UNDEBUG
     $<$<C_COMPILER_ID:GNU>:-Wno-format-truncation>)
   target_link_libraries(test_idle_inhibit_x11 PRIVATE PkgConfig::X11 PkgConfig::WAYLAND_CLIENT pthread dl m)
   if(PIPEWIRE_FOUND)
-    target_compile_definitions(test_idle_inhibit_x11 PRIVATE TAILREMOTE_HAS_PIPEWIRE=1)
+    target_compile_definitions(test_idle_inhibit_x11 PRIVATE P2PREMOTE_HAS_PIPEWIRE=1)
     target_link_libraries(test_idle_inhibit_x11 PRIVATE PkgConfig::PIPEWIRE)
   endif()
   if(SYSTEMD_FOUND)
-    target_compile_definitions(test_idle_inhibit_x11 PRIVATE TAILREMOTE_HAS_SDBUS=1)
+    target_compile_definitions(test_idle_inhibit_x11 PRIVATE P2PREMOTE_HAS_SDBUS=1)
     target_link_libraries(test_idle_inhibit_x11 PRIVATE PkgConfig::SYSTEMD)
   endif()
   if(LIBEI_FOUND AND SYSTEMD_FOUND)
-    target_compile_definitions(test_idle_inhibit_x11 PRIVATE TAILREMOTE_HAS_LIBEI=1)
+    target_compile_definitions(test_idle_inhibit_x11 PRIVATE P2PREMOTE_HAS_LIBEI=1)
     target_link_libraries(test_idle_inhibit_x11 PRIVATE PkgConfig::LIBEI)
   endif()
   if(XVFB_RUN)
@@ -923,25 +923,25 @@ if(BUILD_TESTING)
       ${TR_X11_CAPTURE_DEPS}
     )
     target_include_directories(${X11_DROP_TEST} PRIVATE ${DRM_INCLUDE_DIRS} include src "${TR_SHARED_DIR}" "${CMAKE_CURRENT_BINARY_DIR}")
-    target_compile_definitions(${X11_DROP_TEST} PRIVATE _GNU_SOURCE TAILREMOTE_HAS_X11=1)
+    target_compile_definitions(${X11_DROP_TEST} PRIVATE _GNU_SOURCE P2PREMOTE_HAS_X11=1)
     target_compile_options(${X11_DROP_TEST} PRIVATE -Wall -Wextra -Werror -UNDEBUG
       $<$<C_COMPILER_ID:GNU>:-Wno-format-truncation>)
     target_link_libraries(${X11_DROP_TEST} PRIVATE PkgConfig::X11 PkgConfig::WAYLAND_CLIENT pthread dl m)
     if(PIPEWIRE_FOUND)
-      target_compile_definitions(${X11_DROP_TEST} PRIVATE TAILREMOTE_HAS_PIPEWIRE=1)
+      target_compile_definitions(${X11_DROP_TEST} PRIVATE P2PREMOTE_HAS_PIPEWIRE=1)
       target_link_libraries(${X11_DROP_TEST} PRIVATE PkgConfig::PIPEWIRE)
     endif()
     if(SYSTEMD_FOUND)
-      target_compile_definitions(${X11_DROP_TEST} PRIVATE TAILREMOTE_HAS_SDBUS=1)
+      target_compile_definitions(${X11_DROP_TEST} PRIVATE P2PREMOTE_HAS_SDBUS=1)
       target_link_libraries(${X11_DROP_TEST} PRIVATE PkgConfig::SYSTEMD)
     endif()
     if(LIBEI_FOUND AND SYSTEMD_FOUND)
-      target_compile_definitions(${X11_DROP_TEST} PRIVATE TAILREMOTE_HAS_LIBEI=1)
+      target_compile_definitions(${X11_DROP_TEST} PRIVATE P2PREMOTE_HAS_LIBEI=1)
       target_link_libraries(${X11_DROP_TEST} PRIVATE PkgConfig::LIBEI)
     endif()
     if(XVFB_RUN)
       add_test(NAME ${X11_DROP_TEST} COMMAND ${XVFB_RUN} -a -s "-screen 0 640x480x24"
-        ${CMAKE_COMMAND} -E env TAILREMOTE_TEST_X11=1 $<TARGET_FILE:${X11_DROP_TEST}>)
+        ${CMAKE_COMMAND} -E env P2PREMOTE_TEST_X11=1 $<TARGET_FILE:${X11_DROP_TEST}>)
       set_tests_properties(${X11_DROP_TEST} PROPERTIES TIMEOUT 20)
     endif()
   endforeach()
@@ -953,20 +953,20 @@ if(BUILD_TESTING)
     ${TR_X11_CAPTURE_DEPS}
   )
   target_include_directories(test_virtual_x11 PRIVATE ${DRM_INCLUDE_DIRS} include src "${TR_SHARED_DIR}" "${CMAKE_CURRENT_BINARY_DIR}")
-  target_compile_definitions(test_virtual_x11 PRIVATE _GNU_SOURCE TAILREMOTE_HAS_X11=1)
+  target_compile_definitions(test_virtual_x11 PRIVATE _GNU_SOURCE P2PREMOTE_HAS_X11=1)
   target_compile_options(test_virtual_x11 PRIVATE -Wall -Wextra -Werror -UNDEBUG
     $<$<C_COMPILER_ID:GNU>:-Wno-format-truncation>)
   target_link_libraries(test_virtual_x11 PRIVATE PkgConfig::X11 PkgConfig::WAYLAND_CLIENT pthread dl m)
   if(PIPEWIRE_FOUND)
-    target_compile_definitions(test_virtual_x11 PRIVATE TAILREMOTE_HAS_PIPEWIRE=1)
+    target_compile_definitions(test_virtual_x11 PRIVATE P2PREMOTE_HAS_PIPEWIRE=1)
     target_link_libraries(test_virtual_x11 PRIVATE PkgConfig::PIPEWIRE)
   endif()
   if(SYSTEMD_FOUND)
-    target_compile_definitions(test_virtual_x11 PRIVATE TAILREMOTE_HAS_SDBUS=1)
+    target_compile_definitions(test_virtual_x11 PRIVATE P2PREMOTE_HAS_SDBUS=1)
     target_link_libraries(test_virtual_x11 PRIVATE PkgConfig::SYSTEMD)
   endif()
   if(LIBEI_FOUND AND SYSTEMD_FOUND)
-    target_compile_definitions(test_virtual_x11 PRIVATE TAILREMOTE_HAS_LIBEI=1)
+    target_compile_definitions(test_virtual_x11 PRIVATE P2PREMOTE_HAS_LIBEI=1)
     target_link_libraries(test_virtual_x11 PRIVATE PkgConfig::LIBEI)
   endif()
   if(XVFB_RUN AND XFWM4_EXECUTABLE AND XTERM_EXECUTABLE AND DBUS_RUN_SESSION_EXECUTABLE)
@@ -977,7 +977,7 @@ if(BUILD_TESTING)
 
   if(XVFB_RUN AND THUNAR_EXECUTABLE AND DBUS_RUN_SESSION_EXECUTABLE)
     add_test(NAME test_dnd_x11_thunar COMMAND ${XVFB_RUN} -a -s "-screen 0 800x600x24"
-      ${CMAKE_COMMAND} -E env TAILREMOTE_TEST_X11=1 sh
+      ${CMAKE_COMMAND} -E env P2PREMOTE_TEST_X11=1 sh
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_dnd_x11_thunar.sh" $<TARGET_FILE:test_dnd_x11>)
     set_tests_properties(test_dnd_x11_thunar PROPERTIES TIMEOUT 30)
   endif()
@@ -987,7 +987,7 @@ if(BUILD_TESTING)
     src/host/tr_x11_clipboard_watch.c
   )
   target_include_directories(test_x11_clipboard_watch PRIVATE include src)
-  target_compile_definitions(test_x11_clipboard_watch PRIVATE _GNU_SOURCE TAILREMOTE_HAS_X11=1)
+  target_compile_definitions(test_x11_clipboard_watch PRIVATE _GNU_SOURCE P2PREMOTE_HAS_X11=1)
   target_compile_options(test_x11_clipboard_watch PRIVATE -Wall -Wextra -Werror)
   target_link_libraries(test_x11_clipboard_watch PRIVATE PkgConfig::X11 pthread)
   if(XVFB_RUN)
@@ -1015,9 +1015,9 @@ if(BUILD_TESTING)
 endif()
 
 if(XDAMAGE_FOUND)
-  foreach(target tailremote test_capture_x11 test_idle_inhibit_x11 test_drop_target_x11 test_dnd_x11 test_virtual_x11)
+  foreach(target p2premote test_capture_x11 test_idle_inhibit_x11 test_drop_target_x11 test_dnd_x11 test_virtual_x11)
     if(TARGET ${target})
-      target_compile_definitions(${target} PRIVATE TAILREMOTE_HAS_XDAMAGE=1)
+      target_compile_definitions(${target} PRIVATE P2PREMOTE_HAS_XDAMAGE=1)
       target_link_libraries(${target} PRIVATE PkgConfig::XDAMAGE)
     endif()
   endforeach()

@@ -87,7 +87,7 @@ static void test_fresh_normal_mode_persists_token_across_restarts(void) {
     char settings_path[PATH_MAX];
     snprintf(cfg_dir, sizeof(cfg_dir), "%s/cfg", dir);
     snprintf(settings_path, sizeof(settings_path), "%s/settings.json", cfg_dir);
-    assert(setenv("TAILREMOTE_SETTINGS_PATH", settings_path, 1) == 0);
+    assert(setenv("P2PREMOTE_SETTINGS_PATH", settings_path, 1) == 0);
 
     g_tailscale_installed = false;
 
@@ -130,7 +130,7 @@ static void test_fresh_normal_mode_persists_token_across_restarts(void) {
     assert(ds.has_enabled && ds.enabled);
     assert(strcmp(ds.token, tok1) == 0);
 
-    unsetenv("TAILREMOTE_SETTINGS_PATH");
+    unsetenv("P2PREMOTE_SETTINGS_PATH");
     cleanup_settings_dir(dir, cfg_dir, settings_path);
 }
 
@@ -143,7 +143,7 @@ static void test_enabled_without_token_preserves_port_and_persists_token(void) {
     char settings_path[PATH_MAX];
     snprintf(cfg_dir, sizeof(cfg_dir), "%s/cfg", dir);
     snprintf(settings_path, sizeof(settings_path), "%s/settings.json", cfg_dir);
-    assert(setenv("TAILREMOTE_SETTINGS_PATH", settings_path, 1) == 0);
+    assert(setenv("P2PREMOTE_SETTINGS_PATH", settings_path, 1) == 0);
 
     const char *seed = "{\"directNetwork\":{\"enabled\":true,\"port\":7455},\"shareTab\":\"direct\"}";
     assert(tr_settings_write_atomic_0600(settings_path, seed, strlen(seed)));
@@ -174,7 +174,7 @@ static void test_enabled_without_token_preserves_port_and_persists_token(void) {
     assert(strcmp(tr_host_direct_token(h2), tok1) == 0);
     tr_host_destroy(h2);
 
-    unsetenv("TAILREMOTE_SETTINGS_PATH");
+    unsetenv("P2PREMOTE_SETTINGS_PATH");
     cleanup_settings_dir(dir, cfg_dir, settings_path);
 }
 
@@ -187,7 +187,7 @@ static void test_preconfigured_token_and_ephemeral_fresh_setup(void) {
     char settings_path[PATH_MAX];
     snprintf(cfg_dir, sizeof(cfg_dir), "%s/cfg", dir);
     snprintf(settings_path, sizeof(settings_path), "%s/settings.json", cfg_dir);
-    assert(setenv("TAILREMOTE_SETTINGS_PATH", settings_path, 1) == 0);
+    assert(setenv("P2PREMOTE_SETTINGS_PATH", settings_path, 1) == 0);
 
     /* Fresh --direct ephemeral mode must not create settings.json. */
     g_tailscale_installed = false;
@@ -248,7 +248,7 @@ static void test_preconfigured_token_and_ephemeral_fresh_setup(void) {
     assert(strcmp(tr_jv_str(tr_jv_get(on_disk, "deviceId"), ""), dev_id1) == 0);
     tr_json_free(on_disk);
 
-    unsetenv("TAILREMOTE_SETTINGS_PATH");
+    unsetenv("P2PREMOTE_SETTINGS_PATH");
     cleanup_settings_dir(dir, cfg_dir, settings_path);
 }
 

@@ -48,7 +48,7 @@ static void send_client(Display *d, Window to, Atom type, long a, long b, long c
     XSendEvent(d, to, False, NoEventMask, &ev);
 }
 static Time server_time(Display *d, Window w) {
-    Atom prop = XInternAtom(d, "_TAILREMOTE_DND_TIME", False);
+    Atom prop = XInternAtom(d, "_P2PREMOTE_DND_TIME", False);
     unsigned char value = 0;
     XChangeProperty(d, w, prop, XA_INTEGER, 8, PropModeReplace, &value, 1);
     XFlush(d);

@@ -28,7 +28,7 @@ static void set_mime_only_text(void) {
 }
 
 int main(void) {
-    assert(getenv("TAILREMOTE_TEST_X11"));
+    assert(getenv("P2PREMOTE_TEST_X11"));
     assert(tr_input_use_x11());
     Display *d = XOpenDisplay(NULL);
     assert(d);
@@ -144,7 +144,7 @@ int main(void) {
     assert(len == large_len && data[0] == '<' && data[3] == 'L' && data[len - 1] == '>');
     free(data);
 
-    const uint8_t text[] = "TailRemote X11 UTF-8: 日本語\n";
+    const uint8_t text[] = "p2pRemote X11 UTF-8: 日本語\n";
     assert(tr_clipboard_write("text/plain;charset=utf-8", text, sizeof(text) - 1) == 0);
     /* Let xclip acquire ownership. */
     usleep(50000);

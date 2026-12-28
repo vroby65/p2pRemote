@@ -72,11 +72,6 @@ void tailrtc_get_stats(tailrtc_t *rtc, tailrtc_stats_t *out) {
     if (out) memset(out, 0, sizeof(*out));
 }
 const char *tr_update_platform_key(void) { return NULL; }
-void tr_host_handle_unlock(tr_host_t *host, tailhttp_conn_t *conn, const tailhttp_req_t *req) {
-    (void)host; (void)req;
-    tailhttp_send_json(conn, 200, "{}", 2, NULL);
-}
-
 void tr_host_handle_offer(tr_host_t *h, tailhttp_conn_t *c, const tailhttp_req_t *r, bool d, uint64_t g) {
     (void)h; (void)r; (void)d; (void)g;
     tailhttp_send_error(c, 400, "stub", NULL, false);
@@ -224,7 +219,7 @@ int main(void) {
     assert(dir != NULL);
     char settings_path[512];
     snprintf(settings_path, sizeof(settings_path), "%s/settings.json", dir);
-    assert(setenv("TAILREMOTE_SETTINGS_PATH", settings_path, 1) == 0);
+    assert(setenv("P2PREMOTE_SETTINGS_PATH", settings_path, 1) == 0);
 
     tr_wol_cached_peer_t cached[2];
     memset(cached, 0, sizeof(cached));
@@ -322,7 +317,7 @@ int main(void) {
     snprintf(req, sizeof(req),
              "GET /api/peers HTTP/1.1\r\n"
              "Host: 127.0.0.1:%u\r\n"
-             "X-TailRemote-Local: %s\r\n"
+             "X-p2pRemote-Local: %s\r\n"
              "Connection: close\r\n\r\n",
              (unsigned)main_port, host->local_key);
     snprintf(host->ts.peers[254].last_seen, sizeof(host->ts.peers[254].last_seen), "first");
@@ -354,7 +349,7 @@ int main(void) {
     assert(atomic_load(&probe_count) == 1);
     char manual[1024];
     snprintf(manual, sizeof(manual), "GET /api/peers?refresh=1 HTTP/1.1\r\n"
-        "Host: 127.0.0.1:%u\r\nX-TailRemote-Local: %s\r\nConnection: close\r\n\r\n",
+        "Host: 127.0.0.1:%u\r\nX-p2pRemote-Local: %s\r\nConnection: close\r\n\r\n",
         (unsigned)main_port, host->local_key);
     warm_start = precise_ms();
     assert(send_http(main_port, manual).status == 200);
@@ -376,11 +371,11 @@ int main(void) {
         char dev_req[512], st_req[512];
         snprintf(dev_req, sizeof(dev_req),
                  "GET /api/device HTTP/1.1\r\nHost: 127.0.0.1:%u\r\n"
-                 "X-TailRemote-Local: %s\r\nConnection: close\r\n\r\n",
+                 "X-p2pRemote-Local: %s\r\nConnection: close\r\n\r\n",
                  (unsigned)main_port, host->local_key);
         snprintf(st_req, sizeof(st_req),
                  "GET /api/status HTTP/1.1\r\nHost: 127.0.0.1:%u\r\n"
-                 "X-TailRemote-Local: %s\r\nConnection: close\r\n\r\n",
+                 "X-p2pRemote-Local: %s\r\nConnection: close\r\n\r\n",
                  (unsigned)main_port, host->local_key);
         http_reply_t dev_rep = send_http(main_port, dev_req);
         http_reply_t st_rep = send_http(main_port, st_req);
@@ -404,12 +399,12 @@ int main(void) {
                  "GET /api/status HTTP/1.1\r\nHost: 127.0.0.1:%u\r\n"
                  "Cookie: tr_auth=%s\r\nConnection: close\r\n\r\n",
                  (unsigned)main_port, host->direct_token);
-        assert(setenv("TAILREMOTE_SETTINGS_PATH", ephem_settings, 1) == 0);
+        assert(setenv("P2PREMOTE_SETTINGS_PATH", ephem_settings, 1) == 0);
         host->cfg.direct_mode = true;
         dev_rep = send_http(main_port, dev_req);
         st_rep = send_http(main_port, st_req);
         host->cfg.direct_mode = false;
-        assert(setenv("TAILREMOTE_SETTINGS_PATH", settings_path, 1) == 0);
+        assert(setenv("P2PREMOTE_SETTINGS_PATH", settings_path, 1) == 0);
         assert(dev_rep.status == 200 && st_rep.status == 200);
         dev_jv = tr_json_parse(dev_rep.body, strlen(dev_rep.body));
         st_jv = tr_json_parse(st_rep.body, strlen(st_rep.body));
@@ -444,7 +439,7 @@ int main(void) {
              "Host: 127.0.0.1:%u\r\nOrigin: http://127.0.0.1:%u\r\n"
              "Cookie: tr_auth=%s\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}",
              (unsigned)direct_port, (unsigned)direct_port, host->direct_token);
-    assert(send_http(direct_port, req).status == 200);
+    assert(send_http(direct_port, req).status == 404);
 
     /* 3. Direct Network authenticated remote request -> 403 */
     snprintf(req, sizeof(req),
@@ -564,7 +559,7 @@ int main(void) {
     (void)unlink(wol_path);
     (void)unlink(settings_path);
     (void)rmdir(dir);
-    unsetenv("TAILREMOTE_SETTINGS_PATH");
+    unsetenv("P2PREMOTE_SETTINGS_PATH");
 
     printf("test_peers_auth: PASS\n");
     return 0;

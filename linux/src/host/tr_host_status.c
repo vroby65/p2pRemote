@@ -16,7 +16,7 @@
 
 static void write_update_json(tr_jb_t *jb, const tr_update_info_t *upd, const char *error, bool launching) {
     tr_jb_obj_begin(jb);
-    tr_jb_kv_str(jb, "current", TAILREMOTE_VERSION);
+    tr_jb_kv_str(jb, "current", P2PREMOTE_VERSION);
     tr_jb_kv_str(jb, "state", error && error[0] ? "error" :
                    upd && upd->available && upd->latest[0] ? "available" : "idle");
     tr_jb_kv_bool(jb, "launching", launching);
@@ -44,7 +44,7 @@ static char *build_status_json(tr_host_t *host, const tailhttp_req_t *req, bool 
 
     bool local = tr_host_is_local_request(host, req, is_direct_req);
     bool hevc = tr_encoder_supports_hevc();
-#ifdef TAILREMOTE_HAS_X11
+#ifdef P2PREMOTE_HAS_X11
     bool x11_backend = tr_capture_is_x11();
 #else
     bool x11_backend = false;
@@ -101,8 +101,6 @@ static char *build_status_json(tr_host_t *host, const tailhttp_req_t *req, bool 
     tr_jb_kv_uint(&jb, "connections", active_count);
     tr_jb_kv_str(&jb, "networkError", host->ts.error);
     tr_jb_kv_bool(&jb, "launchAtLogin", launch_at_login);
-    tr_jb_kv_bool(&jb, "remoteUnlock", host->can_unlock);
-    tr_jb_kv_bool(&jb, "canUnlock", host->can_unlock);
     tr_jb_kv_bool(&jb, "sessionLocked", host->session_locked);
     tr_jb_kv_bool(&jb, "displayModes", cap_modes);
     tr_jb_kv_bool(&jb, "virtualDisplays", cap_vdisp);
@@ -479,7 +477,7 @@ void tr_host_handle_device(tr_host_t *host, tailhttp_conn_t *conn,
     tr_jb_init(&jb, 256);
     tr_jb_obj_begin(&jb);
     char device_id[64] = {0};
-    tr_jb_kv_str(&jb, "service", "tailremote");
+    tr_jb_kv_str(&jb, "service", "p2premote");
     if (!host->cfg.direct_mode && tr_settings_load_or_create_device_id(device_id, sizeof(device_id))) {
         tr_jb_kv_str(&jb, "deviceId", device_id);
     }

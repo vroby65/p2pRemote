@@ -1,6 +1,6 @@
 #include "capture/tr_portal_internal.h"
 
-#ifdef TAILREMOTE_HAS_SDBUS
+#ifdef P2PREMOTE_HAS_SDBUS
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

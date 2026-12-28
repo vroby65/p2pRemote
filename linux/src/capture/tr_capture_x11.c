@@ -10,7 +10,7 @@
 #include <math.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
-#ifdef TAILREMOTE_HAS_XDAMAGE
+#ifdef P2PREMOTE_HAS_XDAMAGE
 #include <X11/extensions/Xdamage.h>
 #endif
 #include <X11/extensions/Xfixes.h>
@@ -41,7 +41,7 @@ typedef struct {
     int previous_height;
     bool damage;
     int damage_event_base;
-#ifdef TAILREMOTE_HAS_XDAMAGE
+#ifdef P2PREMOTE_HAS_XDAMAGE
     Damage damage_id;
 #endif
     bool cursor_known;
@@ -62,7 +62,7 @@ static pthread_once_t x11_once = PTHREAD_ONCE_INIT;
 static void init_x11(void) { (void)XInitThreads(); }
 
 bool tr_capture_is_x11(void) {
-    const char *backend = getenv("TAILREMOTE_BACKEND");
+    const char *backend = getenv("P2PREMOTE_BACKEND");
     if (backend && strcmp(backend, "x11") == 0) return true;
     if (backend && strcmp(backend, "wayland") == 0) return false;
     const char *display = getenv("DISPLAY");
@@ -194,7 +194,7 @@ bool tr_capture_x11_open(tr_capture_t *cap) {
         free(x);
         return false;
     }
-#ifdef TAILREMOTE_HAS_XDAMAGE
+#ifdef P2PREMOTE_HAS_XDAMAGE
     int damage_error = 0;
     x->damage = XDamageQueryExtension(x->display, &x->damage_event_base, &damage_error) != 0;
     if (x->damage) {
@@ -271,7 +271,7 @@ fail:
 void tr_capture_x11_close(tr_capture_t *cap) {
     x11_capture_t *x = cap->x11;
     if (!x) return;
-#ifdef TAILREMOTE_HAS_XDAMAGE
+#ifdef P2PREMOTE_HAS_XDAMAGE
     if (x->damage && x->damage_id) XDamageDestroy(x->display, x->damage_id);
 #endif
     release_shm(x);
@@ -566,7 +566,7 @@ void *tr_capture_x11_thread(void *arg) {
         if (fps <= 0) fps = 60;
         if (fps > 240) fps = 240;
         int64_t interval = 1000000 / fps;
-#ifdef TAILREMOTE_HAS_XDAMAGE
+#ifdef P2PREMOTE_HAS_XDAMAGE
         while (x->damage && XPending(x->display) > 0) {
             XEvent ev;
             XNextEvent(x->display, &ev);

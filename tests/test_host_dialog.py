@@ -31,7 +31,7 @@ class HostDialogTests(unittest.TestCase):
         self.assertIn('link' if active else 'renew-link', calls[1])
         self.assertEqual(calls[-1], ['systemctl', '--user', 'start', 'p2premote.service'])
         self.assertFalse(any('xdg-open' in command for command in calls))
-        self.assertFalse(any('tailremote.service' in command for command in calls))
+        self.assertEqual({arg for command in calls for arg in command if arg.endswith('.service')}, {'p2premote.service'})
         self.assertFalse(any('mirotalk.service' in command for command in calls))
 
     def test_bare_launch_starts_only_own_service_and_returns_share_link(self):
@@ -47,6 +47,14 @@ class HostDialogTests(unittest.TestCase):
             self.host.stop()
         self.assertFalse(invitation.exists())
         self.assertEqual(run.call_args.args[0], ['systemctl', '--user', 'stop', 'p2premote.service'])
+
+    def test_failed_stop_keeps_service_link_and_allows_retry(self):
+        invitation = self.config / 'invitation.json'
+        invitation.write_text('private credential')
+        with patch.object(module.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1)):
+            with self.assertRaisesRegex(RuntimeError, 'stop the p2pRemote service'):
+                self.host.stop()
+        self.assertEqual(invitation.read_text(), 'private credential')
 
     def test_errors_never_expose_link_output(self):
         with patch.object(module.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1, stdout='PRIVATE LINK', stderr='PRIVATE LINK')):

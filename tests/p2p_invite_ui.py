@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Headless Chrome checks for the invitation-only p2pRemote viewer UI."""
+
+from __future__ import annotations
+
+import functools
+import http.server
+import json
+import sys
+import tempfile
+import threading
+import time
+import urllib.parse
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tests"))
+
+from e2e.smoke.cdp import CDPClient
+from e2e.smoke.web_harness import Diagnostics, find_chrome, launch_chrome, open_cdp_target
+
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, _format: str, *_args: object) -> None:
+        pass
+
+    def do_GET(self) -> None:
+        path = urllib.parse.urlsplit(self.path).path
+        if path == "/api/status":
+            self._json({})
+        elif path == "/api/config":
+            self._json({})
+        else:
+            super().do_GET()
+
+    def _json(self, value: object) -> None:
+        body = json.dumps(value).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+def wait_for(cdp: CDPClient, session: str, expression: str, timeout: float = 10) -> object:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        value = cdp.evaluate(expression, session)
+        if value:
+            return value
+        time.sleep(0.05)
+    raise AssertionError(f"Timed out waiting for: {expression}")
+
+
+def main() -> int:
+    handler = functools.partial(Handler, directory=str(ROOT / "web"))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    port = server.server_address[1]
+    origin = f"http://127.0.0.1:{port}"
+
+    with tempfile.TemporaryDirectory(prefix="p2p-invite-ui-") as directory:
+        profile = Path(directory)
+        chrome, websocket = launch_chrome(find_chrome(), profile, startup_timeout=15)
+        cdp = CDPClient(websocket, timeout=15, handshake_timeout=15)
+        diagnostics = Diagnostics()
+        cdp.on_event(diagnostics.handle_event)
+        target, session = open_cdp_target(cdp)
+        try:
+            cdp.call("Page.navigate", {"url": origin + "/p2p/auth.js"}, session_id=session)
+            wait_for(cdp, session, "document.readyState === 'complete'")
+            identity = cdp.evaluate(
+                """(async () => {
+                  const pair = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
+                  const jwk = await crypto.subtle.exportKey('jwk', pair.privateKey);
+                  const bytes = new TextEncoder().encode(JSON.stringify(jwk));
+                  let raw = '';
+                  for (const byte of bytes) raw += String.fromCharCode(byte);
+                  return {
+                    invite: btoa(raw).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, ''),
+                    host: btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
+                      .replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, ''),
+                  };
+                })()""",
+                session,
+            )
+            assert identity["invite"] and identity["host"]
+            params = urllib.parse.urlencode(
+                {
+                    "invite": identity["invite"],
+                    "signal": "https://127.0.0.1:9",
+                    "room": "invite-ui-test",
+                    "host": identity["host"],
+                }
+            )
+            for fragment in (params, params.replace("invite=", "missing="), "invite=bad", ""):
+                url = f"{origin}/index.html?case={len(fragment)}#{fragment}"
+                cdp.call("Page.navigate", {"url": url}, session_id=session)
+                wait_for(cdp, session, f"location.href === {json.dumps(url)} && document.readyState === 'complete' && !!window.p2pReady")
+                assert cdp.evaluate("p2pReady.then(api => Boolean(api))", session) == (fragment == params)
+                assert cdp.evaluate(
+                    """(() => {
+                      const screen = document.querySelector('#screen');
+                      const visible = el => el.getClientRects().length && getComputedStyle(el).opacity !== '0' && getComputedStyle(el).visibility === 'visible';
+                      return visible(screen) && !document.querySelector('input, form') &&
+                        ![...document.body.querySelectorAll('*')].some(el =>
+                          !el.closest('#stage') && el.id !== 'viewer' && visible(el));
+                    })()""", session
+                ), "Viewer exposed additional controls"
+            assert not diagnostics.page_errors, diagnostics.page_errors
+        finally:
+            cdp.call("Target.closeTarget", {"targetId": target})
+            chrome.terminate()
+            try:
+                chrome.wait(timeout=5)
+            except Exception:
+                chrome.kill()
+                chrome.wait(timeout=5)
+            server.shutdown()
+
+    print("PASS: invitation UI is automatic, private, and reconnect-safe")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

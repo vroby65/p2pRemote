@@ -56,7 +56,7 @@ static void check_main_unchanged(Display *main, int w, int h, int x, int y) {
 
 int main(int argc, char **argv) {
     assert(argc == 2 && strcmp(argv[1], "--fixture") == 0);
-    setenv("TAILREMOTE_BACKEND", "x11", 1);
+    setenv("P2PREMOTE_BACKEND", "x11", 1);
     assert(XInitThreads());
     Display *main = XOpenDisplay(NULL);
     assert(main);
@@ -93,8 +93,8 @@ int main(int argc, char **argv) {
         ++found;
     }
     assert(found == 1);
-    assert(tr_x11_open_display("tailremote-xvfb-unowned") == NULL);
-    tr_input_x11_t *invalid_input = tr_input_x11_create("tailremote-xvfb-unowned");
+    assert(tr_x11_open_display("p2premote-xvfb-unowned") == NULL);
+    tr_input_x11_t *invalid_input = tr_input_x11_create("p2premote-xvfb-unowned");
     assert(invalid_input); /* A non-NULL inert object prevents host-input fallback. */
     tr_input_x11_move(invalid_input, 0, 0);
     tr_input_x11_button(invalid_input, 0, true);
@@ -144,7 +144,7 @@ int main(int argc, char **argv) {
     assert(tr_clipboard_read(mime, sizeof(mime), &clip, &clip_len) == 0);
     assert(clip_len == 12 && !memcmp(clip, "fixture-main", 12));
     free(clip);
-    assert(tr_clipboard_write_for_display("tailremote-xvfb-unowned", mime_type,
+    assert(tr_clipboard_write_for_display("p2premote-xvfb-unowned", mime_type,
                                          (const uint8_t *)"forbidden", 9) == -1);
     assert(tr_clipboard_read(mime, sizeof(mime), &clip, &clip_len) == 0);
     assert(clip_len == 12 && !memcmp(clip, "fixture-main", 12));
@@ -207,7 +207,7 @@ int main(int argc, char **argv) {
     assert(tr_capture_remove_headless(id) == -1);
     assert(tr_capture_ensure_headless(1024, 768, 30, 1, resized, sizeof(resized), NULL) == -1);
     tr_input_x11_set_output(input, displays[0].id);
-    tr_input_x11_set_output(input, "tailremote-xvfb-unowned");
+    tr_input_x11_set_output(input, "p2premote-xvfb-unowned");
     tr_input_x11_move(input, 0, 0);
     tr_input_x11_button(input, 0, true);
     tr_input_x11_key(input, 30, true, 0);

@@ -6,11 +6,15 @@ share="${XDG_DATA_HOME:-$HOME/.local/share}"
 config="${XDG_CONFIG_HOME:-$HOME/.config}"
 base="$share/p2pRemote"
 revision=$(<"$package/SOURCE_REVISION")
-if [[ ! "$revision" =~ ^[0-9a-f]{40}$ ]]; then
-  echo 'Invalid or dirty source revision; build a clean committed source tree first.' >&2
+if [[ ! "$revision" =~ ^[0-9a-f]{40}(-dirty)?$ ]]; then
+  echo 'Invalid source revision.' >&2
   exit 1
 fi
-version_name="0.2.1-rc.1-${revision:0:12}"
+version_suffix="${revision:0:12}"
+if [[ "$revision" == *-dirty ]]; then
+  version_suffix+="-dirty"
+fi
+version_name="0.2.1-rc.1-$version_suffix"
 version="$base/$version_name"
 mkdir -p "$base" "$HOME/.local/bin" "$share/applications" "$config/systemd/user"
 if [ -e "$version" ]; then
@@ -18,7 +22,7 @@ if [ -e "$version" ]; then
   exit 1
 fi
 (cd "$package" && sha256sum -c SHA256SUMS)
-/usr/bin/python3 -c 'import gi; gi.require_version("Gtk", "3.0"); from gi.repository import Gtk'
+/usr/bin/python3 -c 'import gi; gi.require_version("Gtk", "3.0"); gi.require_version("XApp", "1.0"); from gi.repository import Gtk, XApp'
 stage=$(mktemp -d "$base/.install-XXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 cp -a "$package/." "$stage/"

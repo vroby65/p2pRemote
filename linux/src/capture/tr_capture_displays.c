@@ -480,7 +480,7 @@ static int ensure_headless(int width, int height, int fps, float scale,
         return -1;
     }
 
-    const char *mon_name = "TAILREMOTE";
+    const char *mon_name = "P2PREMOTE";
     tr_display_t list[TR_MAX_OUTPUTS];
     int n = list_displays_hypr(list, TR_MAX_OUTPUTS);
     if (n < 0) {
@@ -495,9 +495,9 @@ static int ensure_headless(int width, int height, int fps, float scale,
     }
 
     if (!exists) {
-        const char *create_argv[] = {"hyprctl", "output", "create", "headless", "TAILREMOTE", NULL};
+        const char *create_argv[] = {"hyprctl", "output", "create", "headless", "P2PREMOTE", NULL};
         if (run_hyprctl(create_argv, NULL, NULL) != 0) {
-            fprintf(stderr, "[capture] hyprctl output create headless TAILREMOTE failed\n");
+            fprintf(stderr, "[capture] hyprctl output create headless P2PREMOTE failed\n");
             return -1;
         }
     }
@@ -560,7 +560,7 @@ static int remove_headless(const char *name) {
         return tr_x11_virtual_remove(name);
     }
     if (has_hyprland_sig()) {
-        const char *target = (name && name[0]) ? name : "TAILREMOTE";
+        const char *target = (name && name[0]) ? name : "P2PREMOTE";
         const char *argv[] = {"hyprctl", "output", "remove", target, NULL};
         return run_hyprctl(argv, NULL, NULL);
     }

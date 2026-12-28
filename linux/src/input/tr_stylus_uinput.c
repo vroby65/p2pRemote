@@ -123,7 +123,7 @@ static bool ensure_uinput_open_locked(tr_stylus_uinput_t *st) {
         usetup.id.vendor = 0x1d6b;
         usetup.id.product = 0x0109;
         usetup.id.version = 1;
-        static const char k_name[] = "TailRemote Virtual Stylus";
+        static const char k_name[] = "p2pRemote Virtual Stylus";
         memcpy(usetup.name, k_name, sizeof(k_name));
         ok = ioctl(fd, UI_DEV_SETUP, &usetup) == 0 &&
              ioctl(fd, UI_DEV_CREATE) == 0;

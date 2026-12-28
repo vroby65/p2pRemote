@@ -51,7 +51,7 @@ static bool tree_is_active_or_recent(const char *path, time_t now, time_t max_ag
     struct dirent *ent;
     while ((ent = readdir(d)) != NULL) {
         if (strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0) continue;
-        if (strncmp(ent->d_name, ".tailremote.part.", 17) == 0 ||
+        if (strncmp(ent->d_name, ".p2premote.part.", 16) == 0 ||
             strstr(ent->d_name, ".part") != NULL) {
             active = true;
             break;
@@ -88,7 +88,7 @@ void tr_transfer_prune_staging(const char *drops_dir, time_t max_age_sec, const 
 }
 
 void tr_transfer_ensure_staging_dir(char *out, size_t cap) {
-    const char *app = getenv("P2PREMOTE_CONFIG_DIR") ? "p2pRemote" : "tailremote";
+    const char *app = getenv("P2PREMOTE_CONFIG_DIR") ? "p2pRemote" : "p2premote";
     const char *home = getenv("HOME");
     if (home && home[0] == '/') {
         char cache_dir[PATH_MAX];

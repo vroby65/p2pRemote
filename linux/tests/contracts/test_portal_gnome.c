@@ -1,6 +1,6 @@
 #include "capture/tr_portal_internal.h"
 
-#ifdef TAILREMOTE_HAS_SDBUS
+#ifdef P2PREMOTE_HAS_SDBUS
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -133,7 +133,7 @@ void test_portal_gnome(void) {
     CHECK(unsetenv("XDG_CURRENT_DESKTOP") == 0);
     CHECK(getenv("DBUS_SESSION_BUS_ADDRESS"));
     CHECK(setenv("DBUS_SYSTEM_BUS_ADDRESS", getenv("DBUS_SESSION_BUS_ADDRESS"), 1) == 0);
-    CHECK(setenv("TAILREMOTE_PORTAL_TOKEN_PATH", "/dev/null/token", 1) == 0);
+    CHECK(setenv("P2PREMOTE_PORTAL_TOKEN_PATH", "/dev/null/token", 1) == 0);
     run(IDLE, 2, 1, true);
     run(LOCKED, 1, 0, false);
     run(LOCK_DURING_QUERY, 1, 0, false);
@@ -149,7 +149,7 @@ void test_portal_gnome(void) {
     int fd = mkstemp(file);
     CHECK(fd >= 0 && write(fd, "saved", 5) == 5);
     close(fd);
-    CHECK(setenv("TAILREMOTE_PORTAL_TOKEN_PATH", file, 1) == 0);
+    CHECK(setenv("P2PREMOTE_PORTAL_TOKEN_PATH", file, 1) == 0);
     run(START, 2, 1, true);
     char token[32];
     CHECK(tr_portal_token_load(token, sizeof(token)) && !strcmp(token, "saved"));

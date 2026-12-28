@@ -49,7 +49,7 @@ int main(int argc, char **argv) {
         fputs("Run with --fixture [--no-screensaver] only inside xvfb-run\n", stderr);
         return 2;
     }
-    assert(setenv("TAILREMOTE_BACKEND", "x11", 1) == 0);
+    assert(setenv("P2PREMOTE_BACKEND", "x11", 1) == 0);
     Display *d = XOpenDisplay(NULL);
     assert(d);
     int event, error, major, minor;

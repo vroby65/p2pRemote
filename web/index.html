@@ -1,16 +1,17 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <script src="./p2p/loader.js?v=0.2.1"></script>
+    <script src="./p2p/loader.js?v=desktop-2"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#09090b" />
+    <link rel="source" href="https://github.com/vroby65/p2pRemote" />
     <title>p2pRemote</title>
     <link rel="manifest" href="./viewer.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="apple-touch-icon" href="./icon-180.png" />
-    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./style.css?v=desktop-2" />
     <link rel="modulepreload" href="./app.js" />
     <link rel="modulepreload" href="./api.js" />
     <link rel="modulepreload" href="./codec.js" />
@@ -22,34 +23,23 @@
     <link rel="modulepreload" href="./input-soft-keyboard.js" />
     <link rel="modulepreload" href="./input-touch.js" />
     <link rel="modulepreload" href="./mobile-ui.js" />
-    <link rel="modulepreload" href="./overlay.js" />
+    <link rel="modulepreload" href="./overlay.js?v=desktop-2" />
     <link rel="modulepreload" href="./panel-stream.js" />
-    <link rel="modulepreload" href="./panels.js" />
+    <link rel="modulepreload" href="./panels.js?v=desktop-2" />
     <link rel="modulepreload" href="./presentation-watchdog.js" />
     <link rel="modulepreload" href="./rtc-stats.js" />
-    <link rel="modulepreload" href="./session.js" />
+    <link rel="modulepreload" href="./session.js?v=desktop-2" />
     <link rel="modulepreload" href="./transfer.js" />
     <link rel="modulepreload" href="./transfer-clipboard.js" />
     <link rel="modulepreload" href="./transfer-queue.js" />
     <link rel="modulepreload" href="./zoom.js" />
-    <script>
-      if (location.search.includes('token=')) {
-        const u = new URL(location.href);
-        u.searchParams.delete('token');
-        history.replaceState(null, '', u.pathname + u.search + u.hash);
-      }
-      if (!window.__trInitialStatus) {
-        window.__trStatusFetch = fetch('/api/status', { cache: 'no-store' });
-        window.__trStatusFetch.catch(() => {});
-      }
-    </script>
-    <script type="module" src="./app.js?v=0.2.1"></script>
+    <script type="module" src="./app.js?v=desktop-2"></script>
   </head>
   <body class="view-mode">
     <main id="viewer" class="booting">
       <div id="stage" tabindex="0" aria-label="Remote desktop" data-i18n-aria="stage.aria">
         <div id="desktopExtent" aria-hidden="true" hidden></div>
-        <video id="screen" autoplay muted playsinline></video>
+        <video id="screen" autoplay muted playsinline disablepictureinpicture disableremoteplayback></video>
         <div id="touchCursor" aria-hidden="true" hidden>
           <svg viewBox="0 0 24 24" width="24" height="24">
             <path
@@ -62,6 +52,16 @@
           </svg>
         </div>
       </div>
+      <textarea
+        id="softKeyboard"
+        aria-label="Remote text input"
+        data-i18n-aria="toolbar.remoteInput"
+        rows="1"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+      ></textarea>
+      <div hidden inert id="viewerTools">
       <div id="statsHud" hidden aria-hidden="true">
         <span class="hudDot" id="statsHudDot"></span>
         <span id="statsHudText" data-i18n="hud.connecting">Connecting…</span>
@@ -149,22 +149,6 @@
           </div>
           <div id="connectionTitle" data-i18n="conn.connecting">Connecting to your desktop…</div>
           <div id="connectionSub" class="connectionSub" hidden></div>
-          <form id="authForm" class="authForm" hidden>
-            <div class="authCode" role="group" aria-labelledby="connectionTitle">
-              <input id="authToken" type="text" aria-label="1 / 6" aria-describedby="connectionTitle authError" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="one-time-code" inputmode="text" required />
-              <input id="authDigit2" type="text" aria-label="2 / 6" aria-describedby="connectionTitle authError" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="one-time-code" inputmode="text" required />
-              <input id="authDigit3" type="text" aria-label="3 / 6" aria-describedby="connectionTitle authError" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="one-time-code" inputmode="text" required />
-              <input id="authDigit4" type="text" aria-label="4 / 6" aria-describedby="connectionTitle authError" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="one-time-code" inputmode="text" required />
-              <input id="authDigit5" type="text" aria-label="5 / 6" aria-describedby="connectionTitle authError" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="one-time-code" inputmode="text" required />
-              <input id="authDigit6" type="text" aria-label="6 / 6" aria-describedby="connectionTitle authError" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="one-time-code" inputmode="text" required />
-            </div>
-            <p id="authError" class="authError" role="alert" hidden></p>
-          </form>
-          <form id="unlockForm" class="authForm" hidden>
-            <input id="unlockInput" type="password" data-i18n-placeholder="unlock.password" data-i18n-aria="unlock.password" placeholder="Password" aria-label="Password" aria-describedby="unlockError" autocomplete="current-password" required />
-            <button id="unlockSubmit" type="submit" data-i18n="unlock.submit">Unlock</button>
-            <p id="unlockError" class="authError" role="alert" hidden></p>
-          </form>
           <div class="connectionActions">
             <button id="switchDirection" hidden data-i18n="conn.switchDirection">Disconnect and switch</button>
             <button id="keepDirection" hidden data-i18n="conn.cancel">Cancel</button>
@@ -249,15 +233,6 @@
         </button>
       </nav>
       <button id="revealBar" aria-label="Show controls" title="Show controls" data-i18n-aria="toolbar.showControls" data-i18n-title="toolbar.showControls"></button>
-      <textarea
-        id="softKeyboard"
-        aria-label="Remote text input"
-        data-i18n-aria="toolbar.remoteInput"
-        rows="1"
-        autocomplete="off"
-        autocapitalize="off"
-        spellcheck="false"
-      ></textarea>
       <dialog id="panel">
         <div id="panelContent"></div>
         <template id="displayMode">
@@ -279,6 +254,7 @@
           </fieldset>
         </template>
       </dialog>
+      </div>
     </main>
   </body>
 </html>

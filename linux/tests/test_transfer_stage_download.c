@@ -21,7 +21,7 @@ int main(void) {
     char p2p_drops[1024], p2p_parent[1024], original[1024];
     tr_transfer_ensure_staging_dir(p2p_drops, sizeof(p2p_drops));
     snprintf(p2p_parent, sizeof(p2p_parent), "%s/.cache/p2pRemote", home);
-    snprintf(original, sizeof(original), "%s/.cache/tailremote", home);
+    snprintf(original, sizeof(original), "%s/.cache/p2premote", home);
     assert(strstr(p2p_drops, "/.cache/p2pRemote/drops") != NULL);
     assert(access(original, F_OK) != 0);
     assert(rmdir(p2p_drops) == 0 && rmdir(p2p_parent) == 0);
@@ -46,9 +46,9 @@ int main(void) {
     free(frame);
 
     tr_transfer_destroy(transfer);
-    char drops[1024], tailremote[1024], cache[1024];
-    snprintf(drops, sizeof(drops), "%s/.cache/tailremote/drops", home);
-    snprintf(tailremote, sizeof(tailremote), "%s/.cache/tailremote", home);
+    char drops[1024], p2premote[1024], cache[1024];
+    snprintf(drops, sizeof(drops), "%s/.cache/p2premote/drops", home);
+    snprintf(p2premote, sizeof(p2premote), "%s/.cache/p2premote", home);
     snprintf(cache, sizeof(cache), "%s/.cache", home);
     char cmd[1200];
     snprintf(cmd, sizeof(cmd), "rm -rf '%s'", home);

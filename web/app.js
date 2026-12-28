@@ -3,14 +3,14 @@ import { api, readStorage, writeStorage } from './api.js';
 import { setAudioOffer } from './codec.js';
 import { resolveOfferMaxSize, sameOfferMaxSize, viewerMatchTarget } from './display-mode.js';
 import { installDisplaySwitcher } from './display-switcher.js';
-import { initLanguage, onLanguageChange, t } from './i18n.js';
+import { applyDomI18n, t } from './i18n.js';
 import { createZoom, createDesktopView } from './zoom.js';
 import { installInput } from './input.js';
 import { installTransfer } from './transfer.js?v=0.2.1';
 import { installMobileUI } from './mobile-ui.js';
-import { installPanels } from './panels.js';
-import { $, initOverlay } from './overlay.js';
-import { initSession } from './session.js';
+import { installPanels } from './panels.js?v=desktop-2';
+import { $, initOverlay } from './overlay.js?v=desktop-2';
+import { initSession } from './session.js?v=desktop-2';
 
 function measureViewerHz() {
   return new Promise((resolve) => {
@@ -49,10 +49,10 @@ const DEFAULTS = {
   hud: false,
 };
 
-startViewer();
+window.p2pReady.then(api => { if (api) startViewer(); });
 
 function startViewer() {
-  initLanguage();
+  applyDomI18n();
   const codecQuery = new URLSearchParams(location.search).get('codec')?.toLowerCase();
   const debugCodec = codecQuery === 'h264' ? 'H264' : codecQuery === 'h265' ? 'H265' : 'auto';
   document.body.classList.add('view-mode');
@@ -84,11 +84,11 @@ function startViewer() {
     displaySwitcher?.refresh();
   };
   const getPrefs = () => prefs;
-  let swapCtrlCmd = readStorage('localStorage', 'tailremote.swapCtrlCmd') === '1';
+  let swapCtrlCmd = readStorage('localStorage', 'p2premote.swapCtrlCmd') === '1';
   const getSwapCtrlCmd = () => swapCtrlCmd;
   const setSwapCtrlCmd = (enabled) => {
     swapCtrlCmd = Boolean(enabled);
-    writeStorage('localStorage', 'tailremote.swapCtrlCmd', swapCtrlCmd ? '1' : '0');
+    writeStorage('localStorage', 'p2premote.swapCtrlCmd', swapCtrlCmd ? '1' : '0');
     input?.releaseAll?.();
   };
   const getCurrent = () => session?.current;
@@ -130,7 +130,7 @@ function startViewer() {
     }
   });
 
-  const prefKey = () => 'tailremote.display.' + display.id;
+  const prefKey = () => 'p2premote.display.' + display.id;
   function save() {
     if (!display || !prefs) return;
     writeStorage('localStorage', prefKey(), JSON.stringify(Object.fromEntries(Object.entries(prefs).filter(([key]) => key !== 'codec'))));
@@ -260,7 +260,7 @@ function startViewer() {
 
   let hasPlayedFirstFrame = false;
   let initialHideUntil = 0;
-  let toolbarPinned = readStorage('localStorage', 'tailremote.pinBar') === '1';
+  let toolbarPinned = readStorage('localStorage', 'p2premote.pinBar') === '1';
   function refreshPin() {
     const btn = $('pinBarButton');
     btn.setAttribute('aria-pressed', String(toolbarPinned));
@@ -275,7 +275,7 @@ function startViewer() {
   }
   $('pinBarButton').onclick = () => {
     toolbarPinned = !toolbarPinned;
-    writeStorage('localStorage', 'tailremote.pinBar', toolbarPinned ? '1' : '0');
+    writeStorage('localStorage', 'p2premote.pinBar', toolbarPinned ? '1' : '0');
     refreshPin();
     restoreStageFocus($('pinBarButton'));
   };
@@ -335,7 +335,7 @@ function startViewer() {
         return;
       }
       const routeID = requestedDisplay();
-      const id = routeID ?? readStorage('localStorage', 'tailremote.lastDisplay');
+      const id = routeID ?? readStorage('localStorage', 'p2premote.lastDisplay');
       let next = host.displays.find((d) => d.id === id);
       const fellBackFromRoute = Boolean(routeID && !next);
       next ??= host.displays.find((d) => d.primary) || host.displays[0];
@@ -352,7 +352,6 @@ function startViewer() {
     } catch (error) {
       if (!isSelectionCurrent(generation)) return;
       if (error.status === 401 || error.authRequired) {
-        overlay.showAuth();
         return;
       }
       const isPrereq = error.message === t('conn.needScreenPerm') || error.message === t('conn.displayGone');
@@ -399,7 +398,7 @@ function startViewer() {
     const hostCodecs = Array.isArray(host.codecs) ? host.codecs : [];
     if (prefs.codec !== 'auto' && !hostCodecs.includes(prefs.codec)) prefs.codec = 'auto';
     save();
-    writeStorage('localStorage', 'tailremote.lastDisplay', display.id);
+    writeStorage('localStorage', 'p2premote.lastDisplay', display.id);
     const path = displayURL(display.id);
     if (push) history.pushState(null, '', path);
     else if (location.pathname + location.search + location.hash !== path) history.replaceState(null, '', path);
@@ -675,19 +674,6 @@ function startViewer() {
   });
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) load();
-  });
-  onLanguageChange(() => {
-    if (display) {
-      setLabel('displayButton', display.name);
-      $('displayButton').title = t('toolbar.displayTitle');
-    }
-    displaySwitcher?.refresh();
-    refreshBadges();
-    if (prefs) refreshSound();
-    refreshPin();
-    const activeFS = Boolean(document.fullscreenElement);
-    setLabel('full', activeFS ? t('toolbar.exitFullscreen') : t('toolbar.fullscreen'));
-    if (panel.open) panels.closePanel();
   });
   load();
 }

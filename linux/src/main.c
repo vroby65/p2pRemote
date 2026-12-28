@@ -25,8 +25,8 @@
 #include <time.h>
 #include <unistd.h>
 
-#ifndef TAILREMOTE_VERSION
-#define TAILREMOTE_VERSION "2.0.0"
+#ifndef P2PREMOTE_VERSION
+#define P2PREMOTE_VERSION "2.0.0"
 #endif
 
 #ifdef P2PREMOTE_PION
@@ -54,8 +54,8 @@ static void resolve_default_web_dir(char *out, size_t cap) {
     const char *candidates[] = {
         "web",
         "../web",
-        "/usr/share/tailremote/web",
-        "/usr/local/share/tailremote/web",
+        "/usr/share/p2premote/web",
+        "/usr/local/share/p2premote/web",
     };
     for (size_t i = 0; i < sizeof(candidates) / sizeof(candidates[0]); ++i) {
         if (dir_has_index(candidates[i])) {
@@ -68,25 +68,25 @@ static void resolve_default_web_dir(char *out, size_t cap) {
 
 static void print_help(void) {
     printf(
-        "TailRemote %s (Linux / X11 / Wayland native host)\n\n"
+        "p2pRemote %s (Linux / X11 / Wayland native host)\n\n"
         "Usage:\n"
-        "  tailremote                         Open the native Wayland Hub UI (or 'up' when headless)\n"
-        "  tailremote start                   Start tailremote-host.service and wait until ready\n"
-        "  tailremote stop                    Stop the running TailRemote host\n"
-        "  tailremote status                  Show host status, URL, displays, and diagnostics\n"
-        "  tailremote direct on [--port N]    Enable Direct Network (LAN / VPN) listener\n"
-        "  tailremote direct off              Disable Direct Network listener\n"
-        "  tailremote direct rotate-token     Generate a new Direct Network access token\n"
-        "  tailremote direct port <N>         Set Direct Network listener port\n"
-        "  tailremote direct status           Show Direct Network status and share URLs\n"
-        "  tailremote direct token            Print the Direct Network access token\n"
-        "  tailremote update [--check]        Check for updates and install if available\n"
-        "  tailremote wake <peer|mac> [--broadcast <ip>]\n"
+        "  p2premote                         Open the native Wayland Hub UI (or 'up' when headless)\n"
+        "  p2premote start                   Start p2premote-host.service and wait until ready\n"
+        "  p2premote stop                    Stop the running p2pRemote host\n"
+        "  p2premote status                  Show host status, URL, displays, and diagnostics\n"
+        "  p2premote direct on [--port N]    Enable Direct Network (LAN / VPN) listener\n"
+        "  p2premote direct off              Disable Direct Network listener\n"
+        "  p2premote direct rotate-token     Generate a new Direct Network access token\n"
+        "  p2premote direct port <N>         Set Direct Network listener port\n"
+        "  p2premote direct status           Show Direct Network status and share URLs\n"
+        "  p2premote direct token            Print the Direct Network access token\n"
+        "  p2premote update [--check]        Check for updates and install if available\n"
+        "  p2premote wake <peer|mac> [--broadcast <ip>]\n"
         "                                     Send Wake-on-LAN packet to an offline peer or MAC\n"
-        "  tailremote panel [options]         Open the native Wayland / Omarchy Hub UI\n"
-        "  tailremote up [options]            Run the TailRemote host server in the foreground\n"
-        "  tailremote --version, -v           Print version\n"
-        "  tailremote --help, -h              Show this help\n\n"
+        "  p2premote panel [options]         Open the native Wayland / Omarchy Hub UI\n"
+        "  p2premote up [options]            Run the p2pRemote host server in the foreground\n"
+        "  p2premote --version, -v           Print version\n"
+        "  p2premote --help, -h              Show this help\n\n"
         "Options for 'panel':\n"
         "  --port <N>                         Local host HTTP port to query (default: 7442)\n"
         "  --theme <colors.toml>              Override Omarchy theme palette file\n"
@@ -101,8 +101,8 @@ static void print_help(void) {
         "  --token <TOKEN>                    Custom token for --direct mode\n"
         "  --no-serve                         Do not run 'tailscale serve --bg'\n"
         "  --allow-local                      Allow WebRTC offers from 127.0.0.1 (testing)\n\n"
-        "Troubleshooting & agent guide: https://tailremote.com/SKILL.md\n",
-        TAILREMOTE_VERSION);
+        "Troubleshooting & agent guide: https://github.com/vroby65/p2pRemote\n",
+        P2PREMOTE_VERSION);
 }
 
 typedef enum {
@@ -235,7 +235,7 @@ static bool has_executable_in_path(const char *name) {
 }
 
 static const char *probe_pipewire_state(void) {
-#ifndef TAILREMOTE_HAS_PIPEWIRE
+#ifndef P2PREMOTE_HAS_PIPEWIRE
     return "disabled";
 #else
     const char *remote = getenv("PIPEWIRE_REMOTE");
@@ -315,7 +315,7 @@ static void print_local_diagnostics(void) {
     printf("Subsystems: pipewire=%s, portal=%s, %s=%s\n",
            pw_state, portal_state, x11 ? "xclip" : "wl-clipboard", has_clip ? "ok" : "missing");
     printf("Logs:       journalctl --user -u %s -n 50 --no-pager\n",
-           x11 ? "tailremote-x11.service" : "tailremote-host.service");
+           x11 ? "p2premote-x11.service" : "p2premote-host.service");
 }
 
 static void append_meta(char *buf, size_t cap, size_t *len, const char *part) {
@@ -357,11 +357,11 @@ static int cmd_status(int argc, char **argv) {
     status_query_err_t qerr = STATUS_Q_OK;
     tr_jv_t *root = query_local_status(port, &qerr);
 
-    printf("TailRemote %s (%s)\n", TAILREMOTE_VERSION, detect_platform_tag(root));
+    printf("p2pRemote %s (%s)\n", P2PREMOTE_VERSION, detect_platform_tag(root));
 
     if (!root) {
         if (qerr == STATUS_Q_NOT_RUNNING) {
-            printf("Status:     Not running (start with: systemctl --user start tailremote-host.service)\n");
+            printf("Status:     Not running (start with: systemctl --user start p2premote-host.service)\n");
         } else if (qerr == STATUS_Q_TIMEOUT) {
             printf("Status:     Unresponsive (timed out querying 127.0.0.1:%u/api/status)\n", (unsigned)port);
         } else {
@@ -588,7 +588,7 @@ static int cmd_up(int argc, char **argv) {
 
     tr_host_t *host = tr_host_create(&cfg);
     if (!host) {
-        fprintf(stderr, "Failed to initialize TailRemote host\n");
+        fprintf(stderr, "Failed to initialize p2pRemote host\n");
         return 1;
     }
     if (tr_host_start(host) != 0) {
@@ -603,7 +603,7 @@ static int cmd_up(int argc, char **argv) {
         return 1;
     }
 #endif
-    printf("TailRemote %s running\n", TAILREMOTE_VERSION);
+    printf("p2pRemote %s running\n", P2PREMOTE_VERSION);
     printf("  Local HTTP: http://%s:%u\n",
            cfg.direct_mode ? "0.0.0.0" : "127.0.0.1",
            (unsigned)tr_host_http_port(host));
@@ -619,7 +619,7 @@ static int cmd_up(int argc, char **argv) {
         nanosleep(&ts, NULL);
     }
 
-    printf("\nShutting down TailRemote...\n");
+    printf("\nShutting down p2pRemote...\n");
 #ifdef P2PREMOTE_PION
     p2p_stop();
 #endif
@@ -714,7 +714,7 @@ int main(int argc, char **argv) {
         return cmd_up(0, NULL);
     }
     if (strcmp(argv[1], "--version") == 0 || strcmp(argv[1], "-v") == 0) {
-        printf("tailremote %s (%s)\n", TAILREMOTE_VERSION, detect_platform_tag(NULL));
+        printf("p2premote %s (%s)\n", P2PREMOTE_VERSION, detect_platform_tag(NULL));
         return 0;
     }
     if (strcmp(argv[1], "help") == 0 || strcmp(argv[1], "--help") == 0 || strcmp(argv[1], "-h") == 0) {

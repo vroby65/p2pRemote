@@ -2,7 +2,7 @@
 
 [Source](https://github.com/vroby65/p2pRemote) · [Linux downloads](https://github.com/vroby65/p2pRemote/releases)
 
-Linux remote access from a **pure browser**, including phones/tablets, using Pion WebRTC for Go. An independent fork of [TailRemoteX11](https://github.com/iamcheyan/tailremotex11) and [TailRemote](https://github.com/LewisOrton/tailremote), retaining the UI and native capture/input/audio/clipboard/file features. **AGPL-3.0**; original history, attribution and notices preserved.
+Linux remote access from a **pure browser**, including phones/tablets, using Pion WebRTC for Go. Based on the work of [iamcheyan](https://github.com/iamcheyan) and [LewisOrton](https://github.com/LewisOrton). **AGPL-3.0**; original history, attribution and notices preserved.
 
 **Experimental 0.2.1 (current source).** ICE/STUN connectivity without a VPN or manual port forwarding; optional TURN for restrictive NAT/firewalls. An existing MiroTalk P2P instance supplies signaling only, with no production configuration changes. Room knowledge never authorizes access: the host and recipient verify Ed25519 signatures; the private invitation grants access without exposing its credential to signaling.
 
@@ -19,25 +19,25 @@ p2pRemote
 
 Installation is per user. Each source revision is installed separately, keeping earlier installations available for rollback. The lowercase command `p2premote` and the **p2pRemote** application menu entry also work. Running without arguments starts its background service and opens a dialog containing the address for controlling this PC.
 
-1. Click **Copia link** (Copy link).
+1. Click **Copy link**.
 2. Send it through Telegram, email, WhatsApp or another trusted channel.
-3. The recipient opens the link in a compatible browser and connects to the desktop, including from phones/tablets.
+3. The recipient opens the link in a compatible browser and connects to the desktop, including from phones/tablets. They do not install anything locally; the browser needs secure HTTPS plus WebRTC and Web Crypto Ed25519 support.
 
-**Anyone holding the link can control the PC.** It contains a private credential in its URL fragment, independent of the room identifier. **Nuovo link** (New link) revokes the previous invitation; **Ferma servizio** (Stop service) closes access and revokes it. Closing the dialog leaves the service running. Automatic startup at login remains disabled.
+**Anyone holding the link can control the PC.** It contains a private credential in its URL fragment, independent of the room identifier. **New link** revokes the previous invitation; **Stop service** closes access and revokes it. Closing the window hides the dialog in the system tray without stopping access: use the tray icon to open it again, or choose **Stop service and quit** to stop the service and exit. Closing the browser does not revoke the link. If stopping fails, the link and service remain available so the operation can be retried. Automatic startup at login remains disabled.
 
-Only the host dialog opens locally. The program does not open a local browser or start TailRemote/Tailscale. It uses the configured MiroTalk signaling without opening its site, installing it or changing its configuration. The public viewer is [vroby65.github.io/p2pRemote](https://vroby65.github.io/p2pRemote/); share the complete link shown in the dialog.
+Only the host dialog opens locally. The program does not open a local browser or start Tailscale. It uses the configured MiroTalk signaling without opening its site, installing it or changing its configuration. The public viewer is [vroby65.github.io/p2pRemote](https://vroby65.github.io/p2pRemote/); share the complete link shown in the dialog.
 
-Private state lives in `~/.config/p2pRemote/`: host identity, `config.json`, `invitation.json`, `authorized.json`, `runtime/`. `invitation.json` is a private key: never publish or commit it. File staging uses `~/.cache/p2pRemote/`, separate from TailRemote. Reopening the dialog preserves a running invitation; opening after stopping creates a new one. Automatic service recovery after failure preserves the link so reconnection can work.
+Private state lives in `~/.config/p2pRemote/`: host identity, `config.json`, `invitation.json`, `runtime/`. `invitation.json` is a private key: never publish or commit it. File staging uses `~/.cache/p2pRemote/`. Reopening the dialog preserves a running invitation; opening after stopping creates a new one. Automatic service recovery after failure preserves the link so reconnection can work.
 
-Advanced commands: `start` runs in the foreground, `link` prints the private invitation, `renew-link` rotates it; `pair` remains available for individually approved browser keys. Service logs never print the private link. Place `-config-dir DIR` before the subcommand. To configure another signaling server/static hosting, use `init -signal https://mirotalk.example.org -viewer https://viewer.example.org/project/` on a new profile.
+Advanced commands: `start` runs in the foreground, `link` prints the private invitation, `renew-link` rotates it. Service logs never print the private link. Place `-config-dir DIR` before the subcommand. To configure another signaling server/static hosting, use `init -signal https://mirotalk.example.org -viewer https://viewer.example.org/project/` on a new profile.
 
-The Linux dialog needs Python 3 and GTK3 (`python3-gi`, `gir1.2-gtk-3.0`); capture and codecs retain native project requirements. Run within the graphical user's session. The viewer requires WebRTC, Web Crypto Ed25519 and secure HTTPS. Streaming downloads need Service Workers and browser download permission. One viewer connection is active per host.
+The Linux dialog needs Python 3, GTK3 and XApp (`python3-gi`, `gir1.2-gtk-3.0`, `gir1.2-xapp-1.0`); capture and codecs retain native project requirements. Run within the graphical user's session. The recipient's browser requires secure HTTPS, WebRTC and Web Crypto Ed25519. Service Workers are optional and are needed only for streamed downloads, together with browser download permission. One viewer connection is active per host.
 
 ## Transport and status
 
 APIs/files use reliable encrypted DataChannels; input/clipboard retain the original channels, video H264/H265 and Opus audio use WebRTC tracks. The initial SDP is JWS EdDSA signed and verified before transport access. Media SDP is then exchanged only through authenticated API requests. The C companion listens on `127.0.0.1:7446` only, with a private local capability; never expose it through a proxy.
 
-The indicator shows separate **API** and **Desktop** paths: `LAN`, `Direct P2P`, `TURN relay` or gathering ICE. LAN is a private-address heuristic, not a topology proof. Keepalive runs every 5 seconds with a 15-second timeout and automatic reconnection. Interrupted files do not resume automatically. Signaling loss alone does not close a working DataChannel.
+The browser shows only the desktop. Without a valid invitation, the page stays blank. Keepalive runs every 5 seconds with a 15-second timeout and automatic reconnection. Interrupted files do not resume automatically. Signaling loss alone does not close a working DataChannel.
 
 ## Optional TURN
 
@@ -49,7 +49,7 @@ P2PREMOTE_TURN_USERNAME
 P2PREMOTE_TURN_PASSWORD
 ```
 
-For example, `turns:relay.example.org:443?transport=tcp`, according to your provider. Browser bootstrap credentials can be entered in the pairing panel's TURN section and stay in memory. After authentication, the host ICE configuration is used for media. MiroTalk-advertised credentials are ignored. Never place secrets in the repository or invitation. Port 443 alone does not imply TLS. Production TURN fallback has not yet been tested with authorized credentials.
+For example, `turns:relay.example.org:443?transport=tcp`, according to your provider. The browser uses STUN for bootstrap. After authentication, the host ICE configuration is used for media. MiroTalk-advertised credentials are ignored. Never place secrets in the repository or invitation. Port 443 alone does not imply TLS. Production TURN fallback has not yet been tested with authorized credentials.
 
 ## Project layout
 
@@ -77,6 +77,6 @@ The build also runs CTest and produces `dist/p2pRemote-linux-<arch>.tar.gz` cont
 - [Architecture and authentication](docs/p2premote/ARCHITECTURE.md), [security](SECURITY.md).
 - [MiroTalk protocol](docs/p2premote/SIGNALING.md), [validation](docs/p2premote/VALIDATION.md).
 - [Go↔Go prototype and WAN procedure](docs/p2premote/POC.md).
-- [Original README](https://github.com/vroby65/p2pRemote/tree/1aa2cf03cb71f5a2d273ef9e03dedeab66056b88/docs/p2premote/TAILREMOTE-X11-README.md), [license](LICENSE), [dependencies](docs/p2premote/DEPENDENCIES.md).
+- [Original README](https://github.com/vroby65/p2pRemote/tree/1aa2cf03cb71f5a2d273ef9e03dedeab66056b88/docs/p2premote), [license](LICENSE), [dependencies](docs/p2premote/DEPENDENCIES.md).
 
-Not all inherited native features have been retested on this transport. Original automatic updates and direct/VPN listeners are disabled in p2pRemote mode. Unsupported historical macOS/Windows sources and the original website remain in Git history, not in the active tree. The UI's **Source · AGPL-3.0** link provides corresponding source access; modified deployments must comply with the license.
+Not all inherited native features have been retested on this transport. Original automatic updates and direct/VPN listeners are disabled in p2pRemote mode. Unsupported historical macOS/Windows sources and the original website remain in Git history, not in the active tree. The host dialog’s **Source code (AGPL-3.0)** link provides corresponding source access; modified deployments must comply with the license.

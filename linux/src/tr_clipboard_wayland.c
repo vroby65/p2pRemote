@@ -1,7 +1,7 @@
 #include "tr_input.h"
 #include "tr_input_x11.h"
 #include "tr_proc.h"
-#ifdef TAILREMOTE_HAS_X11
+#ifdef P2PREMOTE_HAS_X11
 #include "capture/tr_capture_x11_virtual.h"
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
@@ -145,7 +145,7 @@ static void reap_child_with_timeout(pid_t pid, int timeout_ms, int *exit_code_ou
 
 static _Thread_local const char *clipboard_display_env;
 static _Thread_local const char *clipboard_authority_env;
-#ifdef TAILREMOTE_HAS_X11
+#ifdef P2PREMOTE_HAS_X11
 static _Thread_local const char *clipboard_virtual_id;
 #endif
 
@@ -185,7 +185,7 @@ static int run_capture_stdout(const char *const argv[], int timeout_ms, size_t m
     return 0;
 }
 
-#ifdef TAILREMOTE_HAS_X11
+#ifdef P2PREMOTE_HAS_X11
 #define TR_CLIP_OWNER_MAX_TARGETS 8
 #define TR_CLIP_OWNER_INCR_THRESHOLD (128u * 1024u)
 #define TR_CLIP_OWNER_INCR_CHUNK 65536u
@@ -694,7 +694,7 @@ int tr_clipboard_write(const char *mime, const uint8_t *data, size_t len) {
     if (len > TR_CLIP_MAX_BYTES) {
         return -1;
     }
-#ifdef TAILREMOTE_HAS_X11
+#ifdef P2PREMOTE_HAS_X11
     if (tr_input_use_x11()) x11_clip_stop_current_owners();
 #endif
 
@@ -822,7 +822,7 @@ int tr_clipboard_write(const char *mime, const uint8_t *data, size_t len) {
 int tr_clipboard_write_html(const char *html, size_t html_len,
                             const char *fallback_text, size_t text_len) {
     if (!html) return -1;
-#ifdef TAILREMOTE_HAS_X11
+#ifdef P2PREMOTE_HAS_X11
     if (tr_input_use_x11()) {
         int rc = x11_clip_write_html_owner(html, html_len, fallback_text, text_len);
         if (rc == 0) return 0;
@@ -843,7 +843,7 @@ int tr_clipboard_write_html(const char *html, size_t html_len,
     return -1;
 }
 
-#ifdef TAILREMOTE_HAS_X11
+#ifdef P2PREMOTE_HAS_X11
 /* The pin is held until all subprocess I/O finishes, so deletion or resize
  * cannot remove the server or its Xauthority midway through an operation. */
 static Display *clipboard_scope_begin(const char *id, char *display, size_t display_cap,
@@ -863,7 +863,7 @@ static Display *clipboard_scope_begin(const char *id, char *display, size_t disp
 
 int tr_clipboard_read_for_display(const char *id, char *mime, size_t mime_cap,
                                   uint8_t **data, size_t *length) {
-#ifdef TAILREMOTE_HAS_X11
+#ifdef P2PREMOTE_HAS_X11
     if (!tr_input_use_x11() || !tr_x11_virtual_id(id))
         return tr_clipboard_read(mime, mime_cap, data, length);
     if (data) *data = NULL;
@@ -886,7 +886,7 @@ int tr_clipboard_read_for_display(const char *id, char *mime, size_t mime_cap,
 }
 
 int tr_clipboard_write_for_display(const char *id, const char *mime, const uint8_t *data, size_t length) {
-#ifdef TAILREMOTE_HAS_X11
+#ifdef P2PREMOTE_HAS_X11
     if (!tr_input_use_x11() || !tr_x11_virtual_id(id))
         return tr_clipboard_write(mime, data, length);
     char display[64], authority[192];
@@ -908,7 +908,7 @@ int tr_clipboard_write_for_display(const char *id, const char *mime, const uint8
 
 int tr_clipboard_write_html_for_display(const char *id, const char *html, size_t html_len,
                                         const char *fallback_text, size_t text_len) {
-#ifdef TAILREMOTE_HAS_X11
+#ifdef P2PREMOTE_HAS_X11
     if (!tr_input_use_x11() || !tr_x11_virtual_id(id))
         return tr_clipboard_write_html(html, html_len, fallback_text, text_len);
     char display[64], authority[192];

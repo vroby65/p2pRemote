@@ -1,22 +1,3 @@
-export const I18N_VERSION = '6f046e375764';
-
-export const SUPPORTED_LOCALES = [
-  'en',
-  'zh-Hans',
-  'zh-Hant',
-  'ja',
-  'ko',
-  'de',
-  'fr',
-  'es',
-  'pt',
-];
-
-const SUPPORTED_SET = new Set(SUPPORTED_LOCALES);
-const DEFAULT_CDN_BASE = 'https://dl.tailremote.com/i18n';
-const DEFAULT_FETCH_TIMEOUT_MS = 4000;
-const STORAGE_PREFIX = 'tailremote.i18n.';
-
 const EN_DICT = {
   "stage.aria": "Remote desktop",
   "hud.connecting": "Connecting…",
@@ -42,8 +23,6 @@ const EN_DICT = {
   "keys.hide": "Hide keyboard",
   "conn.connecting": "Connecting to your desktop…",
   "conn.connectingTo": "Connecting to {name}…",
-  "conn.authPrompt": "Enter access code to connect",
-  "conn.authPlaceholder": "Access code",
   "conn.connect": "Connect",
   "conn.badToken": "Incorrect passcode.",
   "conn.switchDirection": "Disconnect and switch",
@@ -58,23 +37,16 @@ const EN_DICT = {
   "conn.diagNoVideo": "Connected · waiting for video…",
   "conn.diagDecode": "Connected · starting video…",
   "conn.addVirtual": "Add virtual display",
-  "conn.sameDevice": "This is your own desktop. Choose another desktop from the TailRemote menu.",
+  "conn.sameDevice": "This is your own desktop. Choose another desktop from the p2pRemote menu.",
   "conn.displayGone": "This display is no longer connected.",
   "conn.needScreenPerm": "Enable Screen Recording on the host to view its desktop.",
   "conn.noDisplay": "No display connected on this device.",
   "conn.desktopUnavailable": "Sign in to your Linux desktop to start streaming.",
-  "conn.desktopRoot": "Sign in to your Linux desktop and run TailRemote as your regular user instead of root.",
+  "conn.desktopRoot": "Sign in to your Linux desktop and run p2pRemote as your regular user instead of root.",
   "conn.activeOtherTab": "This display is active in another tab.",
   "conn.noWebRTC": "This browser cannot show the remote desktop. Try another browser.",
   "conn.directionSwitched": "Control switched to the other desktop.",
   "conn.lost": "Connection lost.",
-  "unlock.title": "Unlock your desktop",
-  "unlock.password": "Password",
-  "unlock.submit": "Unlock",
-  "unlock.incorrect": "Incorrect password. Try again.",
-  "unlock.limited": "Too many attempts. Try again in a minute.",
-  "unlock.failed": "Could not unlock. Try again.",
-  "unlock.unavailable": "Unlock this desktop on the host.",
   "conn.sessionLocked": "The host is locked. Unlock it on the host, then reconnect.",
   "conn.reverseControl": "{name} is controlling this device. Switching will disconnect its remote desktop sessions with this device.",
   "conn.kept": "Existing connection kept.",
@@ -115,12 +87,12 @@ const EN_DICT = {
   "panel.off": "Off",
   "panel.on": "On",
   "panel.sendCad": "Send Ctrl+Alt+Del",
-  "sas.requiresUnlock": "Enable Remote Unlock in the Windows TailRemote app to send Ctrl+Alt+Del.",
+  "sas.requiresUnlock": "Enable Remote Unlock in the Windows p2pRemote app to send Ctrl+Alt+Del.",
   "panel.advanced": "Advanced & diagnostics",
   "panel.swapCtrlCmd": "Swap Ctrl / Cmd",
   "panel.relayFixAction": "Copy AI fix prompt",
   "panel.relayFixCopied": "Copied",
-  "panel.relayFixPrompt": "Read https://tailremote.com/SKILL.md and diagnose why TailRemote on {host} is relayed via {path}{detail}, then help me switch to a direct P2P connection.",
+  "panel.relayFixPrompt": "Read https://github.com/vroby65/p2pRemote and diagnose why p2pRemote on {host} is relayed via {path}{detail}, then help me switch to a direct P2P connection.",
   "mode.retina": "Retina",
   "mode.retinaAria": "Retina scaling",
   "mode.retinaNote": "macOS uses 1× or 2× scaling.",
@@ -177,144 +149,8 @@ const EN_DICT = {
   "update.failed": "Host update failed.",
 };
 
-const packs = Object.create(null);
-const inFlight = new Map();
-const listeners = new Set();
-let localeOverride = null;
-let currentLang = 'en';
-let languageListenerBound = false;
-
-function storageKey(lang) {
-  return STORAGE_PREFIX + lang + '.' + I18N_VERSION;
-}
-
-function validatePack(obj) {
-  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
-  const proto = Object.getPrototypeOf(obj);
-  if (proto !== Object.prototype && proto !== null) return null;
-  const out = Object.create(null);
-  let count = 0;
-  for (const [k, v] of Object.entries(obj)) {
-    if (typeof v !== 'string') return null;
-    if (!Object.prototype.hasOwnProperty.call(EN_DICT, k)) continue;
-    out[k] = v;
-    count++;
-  }
-  return count > 0 ? out : null;
-}
-
-function readCachedPack(lang) {
-  try {
-    if (typeof localStorage === 'undefined') return null;
-    const key = storageKey(lang);
-    const raw = localStorage.getItem(key);
-    if (!raw) return null;
-    const valid = validatePack(JSON.parse(raw));
-    if (!valid) {
-      localStorage.removeItem(key);
-      return null;
-    }
-    return valid;
-  } catch {
-    return null;
-  }
-}
-
-function writeCachedPack(lang, pack) {
-  try {
-    if (typeof localStorage === 'undefined') return;
-    const prefix = STORAGE_PREFIX + lang + '.';
-    const key = storageKey(lang);
-    const stale = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith(prefix) && k !== key) stale.push(k);
-    }
-    for (const k of stale) localStorage.removeItem(k);
-    localStorage.setItem(key, JSON.stringify(pack));
-  } catch {}
-}
-
-function resolveBaseUrl() {
-  const custom = typeof globalThis !== 'undefined' ? globalThis.__TAILREMOTE_I18N_BASE__ : null;
-  if (typeof custom === 'string' && custom.trim()) {
-    return custom.trim().replace(/\/+$/, '');
-  }
-  return DEFAULT_CDN_BASE;
-}
-
-function resolveTimeoutMs() {
-  const custom = typeof globalThis !== 'undefined' ? globalThis.__TAILREMOTE_I18N_TIMEOUT_MS__ : null;
-  return Number.isFinite(custom) && custom > 0 ? custom : DEFAULT_FETCH_TIMEOUT_MS;
-}
-
-function fetchPack(lang) {
-  if (typeof fetch !== 'function') return Promise.resolve(null);
-  const existing = inFlight.get(lang);
-  if (existing) return existing;
-  const url = resolveBaseUrl() + '/' + encodeURIComponent(lang) + '.json?v=' + encodeURIComponent(I18N_VERSION);
-  const controller = typeof AbortController === 'function' ? new AbortController() : null;
-  let timer = null;
-  const promise = (async () => {
-    try {
-      if (controller) {
-        timer = setTimeout(() => controller.abort(), resolveTimeoutMs());
-      }
-      const res = await fetch(url, controller ? { signal: controller.signal } : undefined);
-      if (!res || !res.ok) return null;
-      return validatePack(await res.json());
-    } catch {
-      return null;
-    } finally {
-      if (timer !== null) clearTimeout(timer);
-      inFlight.delete(lang);
-    }
-  })();
-  inFlight.set(lang, promise);
-  return promise;
-}
-
-function matchSupportedLanguage(raw) {
-  if (!raw || typeof raw !== 'string') return null;
-  const s = raw.trim();
-  if (!s) return null;
-  if (SUPPORTED_SET.has(s)) return s;
-  const lower = s.toLowerCase();
-  if (lower.startsWith('zh')) {
-    if (lower.includes('hant') || lower.includes('tw') || lower.includes('hk') || lower.includes('mo')) {
-      return 'zh-Hant';
-    }
-    return 'zh-Hans';
-  }
-  const base = lower.split(/[-_]/)[0];
-  return SUPPORTED_SET.has(base) ? base : null;
-}
-
-export function normalizeLanguage(raw) {
-  return matchSupportedLanguage(raw) ?? 'en';
-}
-
-export function detectBrowserLanguage() {
-  if (typeof navigator === 'undefined') return 'en';
-  const list = Array.isArray(navigator.languages) && navigator.languages.length
-    ? navigator.languages
-    : (navigator.language ? [navigator.language] : []);
-  for (const raw of list) {
-    const matched = matchSupportedLanguage(raw);
-    if (matched) return matched;
-  }
-  return 'en';
-}
-
-currentLang = detectBrowserLanguage();
-if (currentLang !== 'en') {
-  const cached = readCachedPack(currentLang);
-  if (cached) packs[currentLang] = cached;
-}
-
 export function t(key, vars) {
-  const table = packs[currentLang];
-  let text = (table && table[key]) ?? (Object.prototype.hasOwnProperty.call(EN_DICT, key) ? EN_DICT[key] : key);
+  let text = (Object.prototype.hasOwnProperty.call(EN_DICT, key) ? EN_DICT[key] : key);
   if (vars) {
     for (const [k, v] of Object.entries(vars)) {
       text = text.replaceAll('{' + k + '}', String(v));
@@ -356,87 +192,10 @@ export function applyDomI18n(root = document) {
   }
 }
 
-export function getLanguage() {
-  return currentLang;
-}
-
-export function onLanguageChange(fn) {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
-}
-
-function notifyListeners(lang) {
-  for (const fn of listeners) {
-    try { fn(lang); } catch {}
-  }
-}
-
-function applyDom(lang) {
-  if (typeof document !== 'undefined') {
-    document.documentElement.lang = lang;
-    applyDomI18n(document);
-  }
-}
-
-function applyTargetLanguage(next) {
-  const prev = currentLang;
-  currentLang = next;
-  if (next === 'en') {
-    applyDom('en');
-    if (prev !== 'en') notifyListeners('en');
-    return Promise.resolve(true);
-  }
-  if (!packs[next]) {
-    const cached = readCachedPack(next);
-    if (cached) packs[next] = cached;
-  }
-  if (packs[next]) {
-    applyDom(next);
-    if (prev !== next) notifyListeners(next);
-    return Promise.resolve(true);
-  }
-  applyDom('en');
-  if (prev !== next) notifyListeners(next);
-  return fetchPack(next).then((pack) => {
-    if (!pack) return false;
-    packs[next] = pack;
-    writeCachedPack(next, pack);
-    if (currentLang !== next) return false;
-    applyDom(next);
-    notifyListeners(next);
-    return true;
-  });
-}
-
-export function setLocale(lang) {
-  if (lang === null || lang === undefined || lang === '') {
-    localeOverride = null;
-    return applyTargetLanguage(detectBrowserLanguage());
-  }
-  localeOverride = normalizeLanguage(lang);
-  return applyTargetLanguage(localeOverride);
-}
-
-export function initLanguage() {
-  const apply = () => applyTargetLanguage(localeOverride || detectBrowserLanguage());
-  const pending = apply();
-  if (!languageListenerBound && typeof window !== 'undefined') {
-    languageListenerBound = true;
-    window.addEventListener('languagechange', () => {
-      if (!localeOverride) apply();
-    });
-  }
-  return pending;
-}
-
 export function localizeError(raw, code, status) {
-  if (code?.startsWith('unlock-')) {
-    const key = code.slice(7);
-    return t('unlock.' + (key === 'password' ? 'password' : ['incorrect', 'limited', 'unavailable'].includes(key) ? key : 'failed'));
-  }
   if (code === 'no-physical-monitor') return t('mode.noPhysicalMonitor');
   if (code === 'vdd-not-installed') {
-    return "Virtual display isn't installed yet. Add it in TailRemote on Windows.";
+    return "Virtual display isn't installed yet. Add it in p2pRemote on Windows.";
   }
   if (code === 'reverse-control') {
     return 'Another device is already controlling this host.';

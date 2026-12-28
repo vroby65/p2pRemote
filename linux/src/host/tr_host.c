@@ -320,7 +320,7 @@ static uint64_t run_update_check(tr_host_t *host, uint64_t now) {
     uint64_t checked = host->update_checked_ms;
     host->update_checked_ms = now;
     pthread_mutex_unlock(&host->mu);
-    if (!tr_update_refresh_if_stale(TAILREMOTE_VERSION, &host->update_stop, &info, &checked, now, 0))
+    if (!tr_update_refresh_if_stale(P2PREMOTE_VERSION, &host->update_stop, &info, &checked, now, 0))
         return now + 30ULL * 60ULL * 1000ULL;
 
     char notify_ver[64] = {0};
@@ -339,9 +339,9 @@ static uint64_t run_update_check(tr_host_t *host, uint64_t now) {
     if (notify_ver[0]) {
         char body[192];
         snprintf(body, sizeof(body),
-                 "TailRemote v%s is available. Click Update in the TailRemote panel to upgrade.",
+                 "p2pRemote v%s is available. Click Update in the p2pRemote panel to upgrade.",
                  notify_ver);
-        (void)tr_omarchy_notify("TailRemote update available", body);
+        (void)tr_omarchy_notify("p2pRemote update available", body);
     }
     return now + 6ULL * 3600ULL * 1000ULL;
 #endif
@@ -351,7 +351,7 @@ static void *reaper_thread_main(void *arg) {
     tr_host_t *host = (tr_host_t *)arg;
     uint64_t start_ms = tr_host_now_ms();
     uint64_t last_ts_check_ms = start_ms;
-    const char *upd_env = getenv("TAILREMOTE_UPDATE_URL");
+    const char *upd_env = getenv("P2PREMOTE_UPDATE_URL");
     uint64_t next_update_check_ms = start_ms + ((upd_env && upd_env[0]) ? 1000ULL : 5000ULL);
     bool ts_needs_recovery = false;
 
@@ -577,7 +577,7 @@ int tr_host_start(tr_host_t *host) {
 
     tr_host_sync_direct_mdns(host);
 
-#ifdef TAILREMOTE_HAS_X11
+#ifdef P2PREMOTE_HAS_X11
     if (tr_capture_is_x11()) {
         host->clipboard_watch = tr_x11_clipboard_watch_start(
             tr_host_on_x11_clipboard_changed, tr_host_has_connected_x11_viewer, host);
@@ -595,7 +595,7 @@ int tr_host_start(tr_host_t *host) {
 
     char note[384];
     snprintf(note, sizeof(note), "Listening at %s", host->url);
-    tr_omarchy_notify("TailRemote ready", note);
+    tr_omarchy_notify("p2pRemote ready", note);
     return 0;
 }
 
@@ -613,7 +613,7 @@ void tr_host_stop(tr_host_t *host) {
         pthread_mutex_unlock(&s->media_mu);
     }
     pthread_mutex_unlock(&host->mu);
-#ifdef TAILREMOTE_HAS_X11
+#ifdef P2PREMOTE_HAS_X11
     if (host->clipboard_watch) {
         tr_x11_clipboard_watch_stop(host->clipboard_watch);
         host->clipboard_watch = NULL;

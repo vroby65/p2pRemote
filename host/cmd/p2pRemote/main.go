@@ -2,8 +2,6 @@
 package main
 
 import (
-	"crypto/ed25519"
-	"encoding/base64"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -64,43 +62,11 @@ func main() {
 		if err = os.WriteFile(filepath.Join(dir, "config.json"), raw, 0600); err != nil {
 			log.Fatal(err)
 		}
-		if err = os.WriteFile(filepath.Join(dir, "authorized.json"), []byte("[]\n"), 0600); err != nil {
-			log.Fatal(err)
-		}
 		if _, err = browserhost.Load(dir); err != nil {
 			log.Fatal(err)
 		}
 		fmt.Println("Identity created. Share the private invitation link with the person who will connect.")
 		printLink(dir)
-	case "pair":
-		if len(args) != 2 {
-			log.Fatal("pair requires the browser's public pairing code")
-		}
-		pub, e := base64.RawURLEncoding.DecodeString(args[1])
-		if e != nil || len(pub) != ed25519.PublicKeySize {
-			log.Fatal("invalid Ed25519 public pairing code")
-		}
-		path := filepath.Join(dir, "authorized.json")
-		raw, e := os.ReadFile(path)
-		if e != nil {
-			log.Fatal(e)
-		}
-		var keys []string
-		if e = json.Unmarshal(raw, &keys); e != nil {
-			log.Fatal(e)
-		}
-		for _, key := range keys {
-			if key == args[1] {
-				fmt.Println("Browser already authorized")
-				return
-			}
-		}
-		keys = append(keys, args[1])
-		raw, _ = json.MarshalIndent(keys, "", "  ")
-		if e = os.WriteFile(path, raw, 0600); e != nil {
-			log.Fatal(e)
-		}
-		fmt.Println("Authorized browser:", webauth.KeyID(pub))
 	case "link":
 		printLink(dir)
 	case "renew-link":
@@ -129,7 +95,7 @@ func main() {
 		if err = os.Setenv("P2PREMOTE_CONFIG_DIR", dir); err != nil {
 			log.Fatal(err)
 		}
-		if err = os.Setenv("TAILREMOTE_SETTINGS_PATH", filepath.Join(runtime, "settings.json")); err != nil {
+		if err = os.Setenv("P2PREMOTE_SETTINGS_PATH", filepath.Join(runtime, "settings.json")); err != nil {
 			log.Fatal(err)
 		}
 		if err = syscall.Exec(native, []string{native, "up", "--port", "7446", "--no-serve", "--allow-local", "--web-dir", web}, os.Environ()); err != nil {

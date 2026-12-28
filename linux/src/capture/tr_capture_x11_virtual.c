@@ -92,7 +92,7 @@ bool tr_x11_virtual_available(void) {
 }
 
 bool tr_x11_virtual_id(const char *id) {
-    return id && strncmp(id, "tailremote-xvfb-", 16) == 0;
+    return id && strncmp(id, "p2premote-xvfb-", 15) == 0;
 }
 
 static void reap(pid_t *pid) {
@@ -355,7 +355,7 @@ int tr_x11_virtual_list(tr_display_t *out, int capacity) {
     if (desktop.server) {
         memset(out, 0, sizeof(*out));
         snprintf(out->id, sizeof(out->id), "%s", desktop.id);
-        snprintf(out->name, sizeof(out->name), "TailRemote virtual desktop (%s)", desktop.display);
+        snprintf(out->name, sizeof(out->name), "p2pRemote virtual desktop (%s)", desktop.display);
         out->width = desktop.width; out->height = desktop.height;
         out->refresh_hz = desktop.fps; out->scale = desktop.scale;
         out->headless = true;
@@ -392,7 +392,7 @@ int tr_x11_virtual_ensure(int width, int height, int fps, float scale,
     }
     if (desktop.refs) { pthread_mutex_unlock(&mu); return -1; }
     clear_locked();
-    snprintf(desktop.directory, sizeof(desktop.directory), "/tmp/tailremote-xvfb-XXXXXX");
+    snprintf(desktop.directory, sizeof(desktop.directory), "/tmp/p2premote-xvfb-XXXXXX");
     if (!mkdtemp(desktop.directory)) goto fail;
     desktop.owns_directory = true;
     snprintf(desktop.authority, sizeof(desktop.authority), "%s/Xauthority", desktop.directory);
@@ -431,7 +431,7 @@ int tr_x11_virtual_ensure(int width, int height, int fps, float scale,
     snprintf(number, sizeof(number), "%ld", display_number);
     snprintf(desktop.display, sizeof(desktop.display), ":%s", number);
     /* Include the child PID so delete/recreate IDs cannot alias stale clients. */
-    snprintf(desktop.id, sizeof(desktop.id), "tailremote-xvfb-%ld-%ld", (long)desktop.server, display_number);
+    snprintf(desktop.id, sizeof(desktop.id), "p2premote-xvfb-%ld-%ld", (long)desktop.server, display_number);
     if (!write_authority(number)) goto fail;
     Display *probe = open_locked(desktop.display, true);
     if (!probe) goto fail;

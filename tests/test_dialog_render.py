@@ -5,7 +5,7 @@ from pathlib import Path
 import time
 import gi
 gi.require_version('Gtk', '3.0')
-from gi.repository import Gtk, Gdk, GLib
+from gi.repository import Gtk, Gdk, GLib, Gio
 
 spec = importlib.util.spec_from_file_location('host_dialog', Path(__file__).parents[1] / 'desktop/p2premote-dialog.py')
 module = importlib.util.module_from_spec(spec)
@@ -15,6 +15,7 @@ spec.loader.exec_module(module)
 class Service:
     def __init__(self):
         self.operations = []
+        self.stop_attempts = 0
     def open(self):
         self.operations.append('open')
         return 'https://viewer.example/#invite=private-test-invitation'
@@ -23,6 +24,9 @@ class Service:
         return 'https://viewer.example/#invite=another-private-invitation'
     def stop(self):
         self.operations.append('stop')
+        self.stop_attempts += 1
+        if self.stop_attempts == 1:
+            raise RuntimeError('Could not stop the service. Try again.')
 
 
 def descendants(widget):
@@ -30,6 +34,10 @@ def descendants(widget):
     if isinstance(widget, Gtk.Container):
         for child in widget.get_children():
             yield from descendants(child)
+
+
+def status_text(window):
+    return ' '.join(widget.get_text() for widget in descendants(window) if isinstance(widget, Gtk.Label))
 
 
 service = Service()
@@ -49,26 +57,40 @@ def check():
         widgets = list(descendants(window))
         entry = next(widget for widget in widgets if isinstance(widget, Gtk.Entry))
         buttons = {widget.get_label(): widget for widget in widgets if isinstance(widget, Gtk.Button)}
-        if phase == 0 and entry.get_text().endswith('private-test-invitation') and buttons['Copia link'].get_sensitive():
+        if phase == 0 and entry.get_text().endswith('private-test-invitation') and buttons['Close'].get_sensitive():
             preview = os.environ.get('P2PREMOTE_DIALOG_PREVIEW')
             if preview:
                 width, height = window.get_size()
                 Gdk.pixbuf_get_from_window(window.get_window(), 0, 0, width, height).savev(preview, 'png', [], [])
-            buttons['Copia link'].emit('clicked')
-            assert Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text() == entry.get_text()
-            buttons['Nuovo link'].emit('clicked')
+            buttons['Close'].emit('clicked')
+            assert not window.get_visible()
             phase = 1
-        elif phase == 1 and entry.get_text().endswith('another-private-invitation') and buttons['Ferma servizio'].get_sensitive():
-            buttons['Ferma servizio'].emit('clicked')
+        elif phase == 1 and not window.get_visible():
+            application = Gio.Application.get_default()
+            assert application is not None
+            application.activate()
+            assert window.get_visible()
             phase = 2
-        elif phase == 2 and not entry.get_text():
-            assert service.operations == ['open', 'renew', 'stop']
-            window.destroy()
-            return False
+        elif phase == 2 and window.get_visible():
+            assert Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+            buttons['Copy link'].emit('clicked')
+            assert Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text() == entry.get_text()
+            buttons['New link'].emit('clicked')
+            phase = 3
+        elif phase == 3 and entry.get_text().endswith('another-private-invitation') and buttons['Stop service'].get_sensitive():
+            buttons['Stop service'].emit('clicked')
+            phase = 4
+        elif phase == 4 and 'Could not stop the service' in status_text(window):
+            assert entry.get_text().endswith('another-private-invitation')
+            assert buttons['Stop service'].get_sensitive()
+            buttons['Stop service'].emit('clicked')
+            phase = 5
         return True
     except BaseException as error:
         failure = error
-        Gtk.main_quit()
+        application = Gio.Application.get_default()
+        if application is not None:
+            application.quit()
         return False
 
 
@@ -76,5 +98,6 @@ GLib.timeout_add(50, check)
 module.run_dialog(service)
 if failure:
     raise failure
-assert phase == 2
-print('PASS: dialog opens, copies private link, rotates it, and stops its service')
+assert phase == 5
+assert service.operations == ['open', 'renew', 'stop', 'stop']
+print('PASS: dialog hides in tray, reopens its instance, preserves a failed stop, and exits after retry')

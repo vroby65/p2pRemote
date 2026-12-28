@@ -1,8 +1,8 @@
 # Third-Party Licenses
 
-TailRemote is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** (see [LICENSE](LICENSE)).
+p2pRemote is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** (see [LICENSE](LICENSE)).
 
-TailRemote links against the following third-party open-source library:
+This project builds on work by iamcheyan and LewisOrton. The upstream code links against the following third-party open-source library:
 
 | Component | Platform | License | Source |
 |---|---|---|---|

@@ -12,7 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static const char payload[] = "file:///tmp/tailremote%20one.txt\r\nfile:///tmp/second.txt\r\n";
+static const char payload[] = "file:///tmp/p2premote%20one.txt\r\nfile:///tmp/second.txt\r\n";
 static Window target;
 static int receiver_ok;
 static int reject_drop;
@@ -27,7 +27,7 @@ static void *receiver(void *arg) {
     Atom selection = XInternAtom(d, "XdndSelection", False);
     Atom uri = XInternAtom(d, "text/uri-list", False);
     Atom action = XInternAtom(d, "XdndActionCopy", False);
-    Atom property = XInternAtom(d, "TAILREMOTE_TEST_URI", False);
+    Atom property = XInternAtom(d, "P2PREMOTE_TEST_URI", False);
     Window source = None;
     for (;;) {
         XEvent e;
@@ -84,7 +84,7 @@ static void *receiver(void *arg) {
 }
 
 int main(int argc, char **argv) {
-    assert(getenv("TAILREMOTE_TEST_X11"));
+    assert(getenv("P2PREMOTE_TEST_X11"));
     if (argc == 2 && !strcmp(argv[1], "--probe")) {
         tr_drop_target_t hit;
         int rc = tr_drop_target_x11_probe(.5, .65, NULL, &hit);
@@ -159,7 +159,7 @@ int main(int argc, char **argv) {
         assert(tr_wayland_dnd_drop(.5, .5, id, payload, sizeof(payload)-1) == TR_WL_DND_OK);
         pthread_join(thread, NULL);
         assert(receiver_ok);
-        assert(tr_wayland_dnd_drop(.5, .5, "tailremote-xvfb-unowned",
+        assert(tr_wayland_dnd_drop(.5, .5, "p2premote-xvfb-unowned",
             payload, sizeof(payload)-1) == TR_WL_DND_UNAVAILABLE);
         XDestroyWindow(d, target);
         tr_x11_close_display(d);

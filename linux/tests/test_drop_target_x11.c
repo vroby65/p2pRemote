@@ -9,7 +9,7 @@
 #include <string.h>
 
 int main(void) {
-    assert(getenv("TAILREMOTE_TEST_X11"));
+    assert(getenv("P2PREMOTE_TEST_X11"));
     Display *d = XOpenDisplay(NULL);
     assert(d);
     Window root = DefaultRootWindow(d);

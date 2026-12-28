@@ -1,14 +1,14 @@
 #!/bin/sh
-# Usage: xvfb-run -a -s '-screen 0 800x600x24' env TAILREMOTE_TEST_X11=1 \
+# Usage: xvfb-run -a -s '-screen 0 800x600x24' env P2PREMOTE_TEST_X11=1 \
 #   sh linux/tests/test_dnd_x11_thunar.sh /absolute/path/to/test_dnd_x11
 # Private HOME/XDG must be established BEFORE the private bus is launched:
 # D-Bus activated helpers inherit the bus environment, not the Thunar one.
 set -eu
 : "${DISPLAY:?Run inside disposable xvfb-run}"
-: "${TAILREMOTE_TEST_X11:?Explicitly opt in to the disposable X11 fixture}"
+: "${P2PREMOTE_TEST_X11:?Explicitly opt in to the disposable X11 fixture}"
 binary=${1:?Supply the test_dnd_x11 executable}
 if [ "${2:-}" != --inside ]; then
-    work=$(mktemp -d /tmp/tailremote-thunar-test.XXXXXX)
+    work=$(mktemp -d /tmp/p2premote-thunar-test.XXXXXX)
     trap 'rm -rf "$work"' EXIT HUP INT TERM
     mkdir -m700 "$work/home" "$work/destination" "$work/runtime" \
         "$work/config" "$work/cache" "$work/data"
@@ -16,7 +16,7 @@ if [ "${2:-}" != --inside ]; then
     export XDG_CACHE_HOME="$work/cache" XDG_DATA_HOME="$work/data"
     export XDG_RUNTIME_DIR="$work/runtime"
     export GIO_USE_VFS=local GIO_USE_VOLUME_MONITOR=unix GTK_USE_PORTAL=0 NO_AT_BRIDGE=1
-    export TAILREMOTE_BACKEND=x11
+    export P2PREMOTE_BACKEND=x11
     mkdir "$work/config/xdg-desktop-portal" "$work/services"
     printf '[preferred]\ndefault=none\n' > "$work/config/xdg-desktop-portal/portals.conf"
     # Limit activation to the one settings daemon this fixture needs. Do not
@@ -38,7 +38,7 @@ trap cleanup EXIT HUP INT TERM
 # Exercise spaces, percent, '#', shell metacharacters, Unicode and a newline.
 name='file % # ; 日本語
 second-line.txt'
-printf 'Isolated TailRemote XDND test\n' > "$work/$name"
+printf 'Isolated p2pRemote XDND test\n' > "$work/$name"
 thunar "$work/destination" > "$work/thunar.log" 2>&1 &
 pid=$!
 sleep 3

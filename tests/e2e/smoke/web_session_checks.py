@@ -207,7 +207,7 @@ def _check_hdr_offers(cdp, session, url, status, offers):
           window.matchMedia = q => queryMedia(q === '(dynamic-range: high)' ? '(color-gamut: p3)' : q);
         """}, session_id=session)
     cdp.call("Page.addScriptToEvaluateOnNewDocument", {"source": """
-      localStorage.setItem('tailremote.display.hdr-test', JSON.stringify({hdr: false}));
+      localStorage.setItem('p2premote.display.hdr-test', JSON.stringify({hdr: false}));
       const capabilities = RTCRtpReceiver.getCapabilities.bind(RTCRtpReceiver);
       const isMain10 = c => c.mimeType === 'video/H265' && c.sdpFmtpLine?.includes('profile-id=2');
       const bare = location.search === '?bare';
@@ -326,8 +326,8 @@ def run_data_saver_offer_check(
         _check_rendered_colors(cdp, session, url)
         cdp.call("Page.addScriptToEvaluateOnNewDocument", {
             "source": """
-              localStorage.setItem('tailremote.lastDisplay', 'ds-h264');
-              localStorage.setItem('tailremote.display.ds-h264', JSON.stringify({ dataSaver: true }));
+              localStorage.setItem('p2premote.lastDisplay', 'ds-h264');
+              localStorage.setItem('p2premote.display.ds-h264', JSON.stringify({ dataSaver: true }));
               RTCPeerConnection.prototype.setRemoteDescription = async () => {};
             """,
         }, session_id=session)

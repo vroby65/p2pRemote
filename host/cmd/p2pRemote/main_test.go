@@ -45,11 +45,11 @@ func TestServiceStartKeepsSettingsSeparateAndDoesNotLogShareLink(t *testing.T) {
 		t.Fatalf("init: %v: %s", err, out)
 	}
 	native := filepath.Join(dir, "p2premote-native")
-	if err := os.WriteFile(native, []byte("#!/bin/sh\nprintf '%s\\n' \"$P2PREMOTE_CONFIG_DIR\" \"$TAILREMOTE_SETTINGS_PATH\"\n"), 0700); err != nil {
+	if err := os.WriteFile(native, []byte("#!/bin/sh\nprintf '%s\\n' \"$P2PREMOTE_CONFIG_DIR\" \"$P2PREMOTE_SETTINGS_PATH\"\n"), 0700); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("P2PREMOTE_CONFIG_DIR", "/original/other-application")
-	t.Setenv("TAILREMOTE_SETTINGS_PATH", "/original/tailremote/settings.json")
+	t.Setenv("P2PREMOTE_SETTINGS_PATH", "/original/p2premote/settings.json")
 	out, err := exec.Command(bin, "-config-dir", config, "start").CombinedOutput()
 	if err != nil {
 		t.Fatal(err)

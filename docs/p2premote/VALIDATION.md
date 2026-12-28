@@ -33,8 +33,16 @@ The [v0.2.0-rc.1 release](https://github.com/vroby65/p2pRemote/releases/tag/v0.2
 
 ## Private invitations, 0.2.1
 
-The real no-argument Go command opened its adjacent GTK dialog, and Xvfb tests verified copy, rotation and stop. Go and Web Crypto tests verified private JWK mode 0600, signature validation, link preservation and revocation. A real browser authenticated from a private invite without manual pairing; a second browser without its credential could not access the desktop. Rotation disconnected the original viewer; the new invite restored 1280×720 video. State/cache remained separate from TailRemote. This was an isolated browser test, not a new WAN test.
+The real no-argument Go command opened its adjacent GTK dialog, and Xvfb tests verified copy, rotation and stop. Go and Web Crypto tests verified private JWK mode 0600, signature validation, link preservation and revocation. A real browser authenticated from a private invite without manual pairing; a second browser without its credential could not access the desktop. Rotation disconnected the original viewer; the new invite restored 1280×720 video. The test used isolated state and cache directories. This was an isolated browser test, not a new WAN test.
+
+## Automatic invitation UI and tray, 28 December 2026
+
+An isolated headless Chrome harness loaded a complete private invitation without a local extension or pairing input. The viewer showed no manual controls, kept the old interface hidden, and stayed on the automatic screen while reconnecting. That earlier version still offered manual setup for incomplete invitations. GTK/Xvfb with a separate D-Bus session verified that closing the window hides it in the tray, reopening activates the same application instance, a failed stop preserves the service and link, and a successful retry exits. Node, Python dialog, Go race, Go vet and diff checks passed. No physical-device or WAN test was repeated.
 
 ## Repository cleanup, 28 December 2026
 
-After removing unsupported platforms and the obsolete C transport, local AMD64 compilation succeeded. Go race tests and vet, 58 Node tests, Python/GTK dialog tests and 36 applicable CTest tests passed. The removed Debian packaging test applied only to the deleted TailRemote packaging. A clean archive was unpacked and executable checksums, source revision and Pion shared-library resolution were verified. The original engine, authentication logic and viewer source were not rewritten. No new physical-device or WAN test was performed.
+After removing unsupported platforms and the obsolete C transport, local AMD64 compilation succeeded. Go race tests and vet, 58 Node tests, Python/GTK dialog tests and 36 applicable CTest tests passed. The removed Debian packaging test applied only to the deleted upstream packaging. A clean archive was unpacked and executable checksums, source revision and Pion shared-library resolution were verified. The original engine, authentication logic and viewer source were not rewritten. No new physical-device or WAN test was performed.
+
+## Invitation-only viewer
+
+Headless Chrome checked the desktop surface with a synthetic invitation and no reachable host. Missing, incomplete and malformed invitations did not start the viewer. A Go regression test checks that an entry in an old authorization file cannot restore a revoked invitation. These checks do not establish live video or WAN connectivity.

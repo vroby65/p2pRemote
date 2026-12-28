@@ -67,7 +67,7 @@ bool tr_host_refresh_tailscale_state(tr_host_t *host, bool force_query) {
                 if (!was_ready) {
                     char note[384];
                     snprintf(note, sizeof(note), "Listening at %s", fresh.url);
-                    tr_omarchy_notify("TailRemote ready", note);
+                    tr_omarchy_notify("p2pRemote ready", note);
                 }
                 return false;
             }

@@ -15,16 +15,16 @@ test('getClientId generates and persists a stable per-device id', () => {
   const storage = makeStorage();
   const first = getClientId(storage);
   assert.match(first, /^[a-zA-Z0-9_-]{8,64}$/);
-  assert.equal(storage._map.get('tailremote.clientId'), first);
+  assert.equal(storage._map.get('p2premote.clientId'), first);
   assert.equal(getClientId(storage), first);
 });
 
 test('getClientId regenerates when stored value is invalid', () => {
-  const storage = makeStorage({ 'tailremote.clientId': 'bad value!' });
+  const storage = makeStorage({ 'p2premote.clientId': 'bad value!' });
   const fresh = getClientId(storage);
   assert.match(fresh, /^[a-zA-Z0-9_-]{8,64}$/);
   assert.notEqual(fresh, 'bad value!');
-  assert.equal(storage._map.get('tailremote.clientId'), fresh);
+  assert.equal(storage._map.get('p2premote.clientId'), fresh);
 });
 
 test('getClientId falls back cleanly when storage throws', () => {

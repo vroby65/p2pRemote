@@ -1,6 +1,6 @@
 # p2pRemote architecture
 
-A direct IPv4 Go-to-Go test across two real networks succeeded. See [validation](VALIDATION.md) for what has and has not been tested. The desktop implementation operates through a regular HTTPS browser. The original TailRemoteX11 repository and production MiroTalk service are unchanged.
+A direct IPv4 Go-to-Go test across two real networks succeeded. See [validation](VALIDATION.md) for what has and has not been tested. The desktop implementation operates through a regular HTTPS browser. The upstream X11 repository and production MiroTalk service are unchanged.
 
 ```mermaid
 flowchart LR
@@ -18,11 +18,11 @@ flowchart LR
 
 ## Component map
 
-Base: TailRemoteX11 commit `4f7dee6e76e13d3cbb41169e024362f6627f4889`. Native capture, codecs, input and transfers are reused. The browser retains the original layout, controls, touch keyboard and transfer queue without adding a JavaScript framework.
+Base: the upstream X11 project commit `4f7dee6e76e13d3cbb41169e024362f6627f4889`. Native capture, codecs, input and transfers are reused. The viewer presents only the desktop and accepts remote input.
 
 | Path | Responsibility |
 |---|---|
-| `host/cmd/p2pRemote` | Identity, configuration, invite/pairing, native companion launch |
+| `host/cmd/p2pRemote` | Identity, configuration, invitation rotation, native companion launch |
 | `host/internal/browserhost` | MiroTalk, authorization, DataChannel RPC, keepalive, revocation |
 | `host/internal/webauth` | Standard EdDSA JWS, context and freshness checks |
 | `host/internal/native` | Pion media/input, H264/H265, Opus, RTCP, NACK and GCC |
@@ -37,7 +37,7 @@ The companion `p2premote-native` loads `libpion-tailrtc.so`. The C ABI is retain
 
 Browser bootstrap uses compact EdDSA/Ed25519 JWS with Web Crypto and Go JOSE. The Go-to-Go prototype separately uses mutual TLS 1.3. No custom cryptography is introduced.
 
-The default private share link includes the host public key pin and a revocable Ed25519 invitation JWK in the URL fragment. Possession of that invitation authorizes desktop control. The host stores the private key in `invitation.json` with mode 0600. The viewer imports it as non-exportable and signs the full SDP. Never expose the link or key to signaling, logs or process arguments. Manual pairing remains an advanced alternative: the browser stores a non-exportable key in IndexedDB and its public key must be approved out of band.
+The default private share link includes the host public key pin and a revocable Ed25519 invitation JWK in the URL fragment. Possession of that invitation authorizes desktop control. The host stores the private key in `invitation.json` with mode 0600. The viewer imports it as non-exportable and signs the full SDP. Never expose the link or key to signaling, logs or process arguments. Old browser approvals are ignored.
 
 The offer includes version, type, room, sender, audience, random nonce, timestamp, SDP and DTLS fingerprints. The host checks authorization, signature, context, freshness and replay before creating a PeerConnection. The signed answer is bound to the offer nonce and verified against the host pin. The second media PeerConnection is negotiated through the authenticated API.
 
@@ -55,14 +55,14 @@ Media uses H264/H265 and Opus WebRTC tracks and existing input/mouse channels. P
 
 ICE disconnected/failed/keepalive intervals are 5/20/2 seconds; gathering 20 seconds and browser open 30 seconds. Signaling reconnects after 3 seconds, browser peer retry after 2 seconds. An established transport survives signaling loss alone. Failed channels recreate the session; media is cleaned up on revocation or closure, before destroying the native host.
 
-The viewer shows API and desktop ICE paths separately. Relay takes precedence; private/loopback on both ends is displayed as LAN, otherwise non-relay as Direct P2P. This is a heuristic, not proof of network topology.
+The viewer has no status panel. Missing or invalid invitations leave the viewer blank.
 
 ## Trust boundaries and distribution
 
 The HTTPS viewer origin is trusted; a malicious origin can use browser-held keys. Compromised signaling can see SDP/IP metadata and disrupt availability, but cannot sign as an authorized peer. Transport authentication does not protect compromised endpoints or stolen keys. Protect Linux account, configuration and viewer origin. Do not expose loopback.
 
-Linux AMD64/ARM64 are the supported build targets. The old C WebRTC implementation and unsupported hosts remain in Git history only. The original TailRemote installation and MiroTalk service are independent. Native state is in the p2pRemote config/runtime and cache directories, not TailRemote's.
+Linux AMD64/ARM64 are the supported build targets. The old C WebRTC implementation and unsupported hosts remain in Git history only. The upstream installation and MiroTalk service are independent. Native state is in the p2pRemote config/runtime and cache directories.
 
-The host dialog starts only the p2pRemote service, preserves a running invitation, and rotates it on new-link or after stopping. Closing the dialog does not stop access. Read [SECURITY.md](../../SECURITY.md) before deploying.
+The host dialog starts only the p2pRemote service, preserves a running invitation, and rotates it on new-link or after stopping. Closing its window hides it in the system tray; the tray icon restores the same dialog, and its stop action exits only after the service stops successfully. A failed stop leaves the service and invitation intact. Closing the viewer browser does not revoke the invitation. Read [SECURITY.md](../../SECURITY.md) before deploying.
 
 For the detailed historical architecture and test record, see the [original revision](https://github.com/vroby65/p2pRemote/blob/1aa2cf03cb71f5a2d273ef9e03dedeab66056b88/docs/p2premote/ARCHITECTURE.md).

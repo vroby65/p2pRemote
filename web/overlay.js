@@ -1,7 +1,7 @@
 import { api, readStorage, removeStorage, writeStorage } from './api.js';
 import { copyTextToClipboard } from './clipboard-data.js';
-import { getLanguage, localizeError, t } from './i18n.js';
-import { formatNetworkPath, initConnectionAuth } from './panels.js';
+import { localizeError, t } from './i18n.js';
+import { formatNetworkPath } from './panels.js?v=desktop-2';
 
 export const $ = (id) => document.getElementById(id);
 
@@ -192,7 +192,7 @@ export function initOverlay({
   let terminalUpdate = false;
   let initialVersion;
   let expectedVersion;
-  const UPDATED_VERSION_KEY = 'tailremote-updated-version';
+  const UPDATED_VERSION_KEY = 'p2premote-updated-version';
   let completedUpdateVersion = readStorage('sessionStorage', UPDATED_VERSION_KEY);
   removeStorage('sessionStorage', UPDATED_VERSION_KEY);
   let updatePollTimer;
@@ -531,8 +531,6 @@ export function initOverlay({
   };
 
   function buildAIPrompt(diag, rtcStats = null) {
-    const lang = getLanguage();
-    const isZh = lang === 'zh-Hans' || lang === 'zh-Hant';
     const host = getHost();
     const prefs = getPrefs();
     const platform = `Web Viewer (${navigator.userAgent})`;
@@ -554,10 +552,7 @@ export function initOverlay({
     if (diag.hostError) statusParts.push(`hostError=${diag.hostError}`);
     if (rtcStats) statusParts.push(rtcStats);
     const status = redactToken(statusParts.join(', '));
-    if (isZh) {
-      return `参考 https://tailremote.com/SKILL.md 排查以下问题：\n平台: ${platform}\n版本: ${version}\n场景: ${ctx}\n错误: ${err}\n状态: ${status}`;
-    }
-    return `Troubleshoot this issue using https://tailremote.com/SKILL.md:\nPlatform: ${platform}\nVersion: ${version}\nContext: ${ctx}\nError: ${err}\nStatus: ${status}`;
+    return `Troubleshoot this issue using https://github.com/vroby65/p2pRemote:\nPlatform: ${platform}\nVersion: ${version}\nContext: ${ctx}\nError: ${err}\nStatus: ${status}`;
   }
 
   const showConnection = (title, failed = false, aiDiag = null) => {
@@ -568,10 +563,6 @@ export function initOverlay({
     $('connection').hidden = false;
     $('connection').classList.toggle('failed', failed);
     $('connectionTitle').textContent = title;
-    $('unlockForm').reset();
-    $('unlockForm').hidden = true;
-    $('authForm').hidden = true;
-    $('authError').hidden = true;
     $('switchDirection').hidden = true;
     $('keepDirection').hidden = true;
     $('addVirtualButton').hidden = true;
@@ -678,7 +669,7 @@ export function initOverlay({
     }, 4000);
   };
 
-  const { showAuth, showLocked } = initConnectionAuth({ showConnection, getHost, load });
+  const showLocked = () => showConnection(t('conn.sessionLocked'), true);
 
   $('copyForAI').onclick = async () => {
     const diag = lastAIDiag;
@@ -721,7 +712,6 @@ export function initOverlay({
     showConnection,
     clearSlowConnect,
     startSlowConnectDiag,
-    showAuth,
     showLocked,
     subscribeRtcStats,
     getLatestRtcStats,

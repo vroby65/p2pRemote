@@ -33,14 +33,14 @@ jobs:
             libssl-dev libpam0g-dev libsystemd-dev libei-dev libwayland-dev wayland-protocols \
             libpipewire-0.3-dev libx11-dev libxext-dev libxfixes-dev libxdamage-dev libxrandr-dev \
             libxtst-dev libxss-dev libva-dev libdrm-dev libgbm-dev libx264-dev libopenh264-7 \
-            libxkbcommon0 python3-gi gir1.2-gtk-3.0 xclip xvfb xauth xfwm4 xterm dbus-x11 thunar
+            libxkbcommon0 python3-gi gir1.2-gtk-3.0 gir1.2-xapp-1.0 xclip xvfb xauth xfwm4 xterm dbus-x11 thunar
       - run: go test -race -timeout=90s ./...
         working-directory: host
       - run: go vet ./...
         working-directory: host
       - run: node --test tests/*.test.mjs
       - run: python3 tests/test_host_dialog.py
-      - run: xvfb-run -a python3 tests/test_dialog_render.py
+      - run: dbus-run-session -- xvfb-run -a python3 tests/test_dialog_render.py
       - run: scripts/build-p2premote.sh
       - uses: actions/upload-artifact@v4
         with:

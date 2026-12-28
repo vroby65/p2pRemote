@@ -9,7 +9,7 @@ import {
   resetRemoteCursor,
   resolveSlowConnectActions,
   setTouchCursorShape,
-} from './overlay.js';
+} from './overlay.js?v=desktop-2';
 import { createPresentationWatchdog } from './presentation-watchdog.js';
 import { readInboundVideoDiag, summarizeRtcStats } from './rtc-stats.js';
 
@@ -196,7 +196,7 @@ export function initSession({
   };
 
   const tabId = Math.random().toString(36).slice(2);
-  const tabChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('tailremote.sessions') : null;
+  const tabChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('p2premote.sessions') : null;
   const claimTab = (displayId) => tabChannel?.postMessage({ type: 'claim', tabId, displayId });
   if (tabChannel) {
     tabChannel.onmessage = ({ data }) => {
@@ -283,7 +283,6 @@ export function initSession({
       if (!preferences) return;
       const { effectiveCodec, preferHdr } = preferences;
       const pc = new RTCPeerConnection({ iceServers: window.p2pRemote?.iceServers || [] });
-      window.p2pRemote?.setMediaConnection(pc);
       const channel = pc.createDataChannel('input');
       channel.binaryType = 'arraybuffer';
       let inputFailed = false;
@@ -634,7 +633,6 @@ export function initSession({
       if (error.status === 401 || error.authRequired) {
         suppressAutoReconnect = true;
         clearAutoReconnect(true);
-        ov()?.showAuth();
       } else if (error.code === 'session-locked') {
         suppressAutoReconnect = true;
         clearAutoReconnect(true);

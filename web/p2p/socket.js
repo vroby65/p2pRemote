@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0
 // Engine.IO 4 / Socket.IO 4, WebSocket-only default namespace.
 export class Signaling {
-  constructor(origin, room, onEvent, onReady, onLost) {
+  constructor(origin, room, onEvent, onLost) {
     const url = new URL(origin);
     if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || !['', '/'].includes(url.pathname)) throw new Error('Signaling requires an HTTPS origin');
     url.protocol = 'wss:';
@@ -25,7 +25,6 @@ export class Signaling {
         else if (data.startsWith('40')) {
           this.ready = true;
           this.emit('join', { channel: room, peer_uuid: crypto.randomUUID(), peer_name: 'p2pRemote browser', peer_info: { browserName: 'WebRTC', osName: 'Browser' }, peer_video: false, peer_audio: false, peer_video_status: false, peer_audio_status: false });
-          onReady();
         } else if (data.startsWith('42')) {
           const event = JSON.parse(data.slice(2));
           if (!Array.isArray(event) || event.length !== 2) throw new Error('Invalid signaling event');

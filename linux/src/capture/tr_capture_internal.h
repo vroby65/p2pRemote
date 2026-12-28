@@ -198,8 +198,8 @@ static inline bool is_headless_display_id(const char *display_id) {
     if (!display_id || !display_id[0]) {
         return false;
     }
-    return strcmp(display_id, "TAILREMOTE") == 0 ||
-           strncmp(display_id, "tailremote-xvfb-", 16) == 0 ||
+    return strcmp(display_id, "P2PREMOTE") == 0 ||
+           strncmp(display_id, "p2premote-xvfb-", 15) == 0 ||
            tr_capture_sway_is_owned_headless(display_id);
 }
 

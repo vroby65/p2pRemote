@@ -5,8 +5,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
-	"crypto/rand"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"github.com/pion/webrtc/v4"
@@ -14,8 +12,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 )
@@ -23,7 +19,7 @@ import (
 func TestStreamingHTTPOverDataChannel(t *testing.T) {
 	payload := bytes.Repeat([]byte("streaming-fixture-"), 20000)
 	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("X-TailRemote-Local") != "local-test-capability" {
+		if r.Header.Get("X-p2pRemote-Local") != "local-test-capability" {
 			t.Error("capability missing")
 		}
 		body, e := io.ReadAll(r.Body)
@@ -34,10 +30,12 @@ func TestStreamingHTTPOverDataChannel(t *testing.T) {
 		w.Write(body)
 	}))
 	defer backend.Close()
-	pub, _, _ := ed25519.GenerateKey(rand.Reader)
 	dir := t.TempDir()
-	keys, _ := json.Marshal([]string{base64.RawURLEncoding.EncodeToString(pub)})
-	os.WriteFile(filepath.Join(dir, "authorized.json"), keys, 0600)
+	invite, err := Invitation(dir, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pub := invite.Public().Key.(ed25519.PublicKey)
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	create := func() *webrtc.PeerConnection {

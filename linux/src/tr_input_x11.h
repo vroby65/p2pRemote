@@ -6,7 +6,7 @@
 
 /* Explicit selection wins; otherwise do not mistake Xwayland for X11. */
 static inline bool tr_input_use_x11(void) {
-    const char *backend = getenv("TAILREMOTE_BACKEND");
+    const char *backend = getenv("P2PREMOTE_BACKEND");
     if (backend && strcmp(backend, "x11") == 0) return true;
     if (backend && strcmp(backend, "wayland") == 0) return false;
     const char *session = getenv("XDG_SESSION_TYPE");

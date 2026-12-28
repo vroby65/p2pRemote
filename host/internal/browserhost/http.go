@@ -169,12 +169,12 @@ func (p *peer) serveHTTP(raw datachannel.ReadWriteCloserDeadliner) {
 	req.ContentLength = meta.Length
 	for name, value := range meta.Headers {
 		switch strings.ToLower(name) {
-		case "host", "connection", "content-length", "transfer-encoding", "authorization", "proxy-authorization", "cookie", "x-tailremote-local":
+		case "host", "connection", "content-length", "transfer-encoding", "authorization", "proxy-authorization", "cookie", "x-p2premote-local":
 			continue
 		}
 		req.Header.Set(name, value)
 	}
-	req.Header.Set("X-TailRemote-Local", p.host.LocalKey)
+	req.Header.Set("X-p2pRemote-Local", p.host.LocalKey)
 	response, err := p.host.client.Do(req)
 	if err != nil {
 		_ = w.send(0, []byte(`{"status":502,"headers":{"Content-Type":["application/json"]}}`))
@@ -239,7 +239,7 @@ func (p *peer) cleanupSessions() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		req, err := http.NewRequestWithContext(ctx, "DELETE", p.host.nativeURL+"/api/sessions/"+url.PathEscape(id), nil)
 		if err == nil {
-			req.Header.Set("X-TailRemote-Local", p.host.LocalKey)
+			req.Header.Set("X-p2pRemote-Local", p.host.LocalKey)
 			res, e := p.host.client.Do(req)
 			if e == nil {
 				res.Body.Close()

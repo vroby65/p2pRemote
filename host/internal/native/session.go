@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0
-// Package native adapts TailRemote's encoded frames and callbacks to Pion.
+// Package native adapts p2pRemote's encoded frames and callbacks to Pion.
 // Authentication is enforced by the browser gateway before native API requests.
 package native
 

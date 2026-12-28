@@ -499,8 +499,8 @@ static void compute_virtual_pixels(int logical_w, int logical_h, bool hidpi,
 
 static bool is_virtual_display_id(tr_host_t *host, const char *id) {
     if (!id || !id[0]) return false;
-    if (strcmp(id, "virtual") == 0 || strcmp(id, "TAILREMOTE") == 0 ||
-        strcmp(id, "VIRTUAL-1") == 0 || strncmp(id, "tailremote-xvfb-", 16) == 0) return true;
+    if (strcmp(id, "virtual") == 0 || strcmp(id, "P2PREMOTE") == 0 ||
+        strcmp(id, "VIRTUAL-1") == 0 || strncmp(id, "p2premote-xvfb-", 15) == 0) return true;
     pthread_mutex_lock(&host->mu);
     bool match_headless = host->vdisp.name[0] && strcmp(id, host->vdisp.name) == 0;
     pthread_mutex_unlock(&host->mu);
@@ -537,7 +537,7 @@ static void send_virtual_display_response(tailhttp_conn_t *conn, const char *out
     }
     tr_display_t synth;
     memset(&synth, 0, sizeof(synth));
-    snprintf(synth.id, sizeof(synth.id), "%s", out_name[0] ? out_name : "TAILREMOTE");
+    snprintf(synth.id, sizeof(synth.id), "%s", out_name[0] ? out_name : "P2PREMOTE");
     snprintf(synth.name, sizeof(synth.name), "%s", synth.id);
     synth.width = pw;
     synth.height = ph;
@@ -673,7 +673,7 @@ void tr_host_handle_displays(tr_host_t *host, tailhttp_conn_t *conn, const tailh
                 return;
             }
             if (
-#ifdef TAILREMOTE_HAS_X11
+#ifdef P2PREMOTE_HAS_X11
                 tr_capture_is_x11() ||
 #endif
                 (tr_capture_detect_backend() == TR_CAPTURE_BACKEND_PORTAL &&

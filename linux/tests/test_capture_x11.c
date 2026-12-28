@@ -27,7 +27,7 @@ static void on_frame(const tr_frame_t *f, void *data) {
 }
 
 static void test_chooser(void) {
-    const char *keys[] = {"TAILREMOTE_BACKEND", "XDG_SESSION_TYPE", "DISPLAY", "WAYLAND_DISPLAY"};
+    const char *keys[] = {"P2PREMOTE_BACKEND", "XDG_SESSION_TYPE", "DISPLAY", "WAYLAND_DISPLAY"};
     char *saved[4];
     for (int i = 0; i < 4; ++i) {
         const char *v = getenv(keys[i]);
@@ -41,9 +41,9 @@ static void test_chooser(void) {
     assert(!tr_capture_is_x11());
     setenv("XDG_SESSION_TYPE", "x11", 1);
     assert(tr_capture_is_x11());
-    setenv("TAILREMOTE_BACKEND", "wayland", 1);
+    setenv("P2PREMOTE_BACKEND", "wayland", 1);
     assert(!tr_capture_is_x11());
-    setenv("TAILREMOTE_BACKEND", "x11", 1);
+    setenv("P2PREMOTE_BACKEND", "x11", 1);
     assert(tr_capture_is_x11());
     for (int i = 0; i < 4; ++i) {
         if (saved[i]) { setenv(keys[i], saved[i], 1); free(saved[i]); }
@@ -70,7 +70,7 @@ int main(int argc, char **argv) {
         XSync(fixture, False);
     }
     tr_display_t displays[16];
-    setenv("TAILREMOTE_BACKEND", "x11", 1);
+    setenv("P2PREMOTE_BACKEND", "x11", 1);
     assert(tr_capture_list_displays(NULL, 16) == -1);
     assert(tr_capture_list_displays(displays, 0) == -1);
     int n = tr_capture_list_displays(displays, 16);

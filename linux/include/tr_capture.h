@@ -72,7 +72,7 @@ typedef void (*tr_frame_cb)(const tr_frame_t *frame, void *userdata);
 
 struct tr_portal_session;
 
-/* TAILREMOTE_BACKEND=x11/wayland overrides session detection. Otherwise X11 is
+/* P2PREMOTE_BACKEND=x11/wayland overrides session detection. Otherwise X11 is
  * selected for XDG_SESSION_TYPE=x11, or DISPLAY without WAYLAND_DISPLAY. */
 bool tr_capture_is_x11(void);
 
@@ -87,7 +87,7 @@ int tr_capture_list_displays(tr_display_t *out, int max_out);
 int tr_capture_list_displays_cached(tr_display_t *out, int max_out);
 void tr_capture_invalidate_displays(void);
 
-/* Create or resize a headless compositor output (Hyprland "TAILREMOTE" or Sway "HEADLESS-*").
+/* Create or resize a headless compositor output (Hyprland "P2PREMOTE" or Sway "HEADLESS-*").
  * Returns 0 on success. If out_created is non-NULL, sets *out_created when newly created. */
 int tr_capture_ensure_headless(int width, int height, int fps, float scale,
                                char *out_name, size_t out_cap, bool *out_created);

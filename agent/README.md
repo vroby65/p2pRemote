@@ -1,6 +1,6 @@
 # Maintenance guide
 
-p2pRemote is an AGPL-3.0 derivative of TailRemoteX11/TailRemote. The Go↔Go prototype passed a documented direct IPv4 connection across real, different Internet networks. A LAN test or a build never substitutes for that gate. Browser desktop integration uses a different, documented authentication flow and must be validated separately.
+p2pRemote is an AGPL-3.0 derivative of the upstream projects. The Go↔Go prototype passed a documented direct IPv4 connection across real, different Internet networks. A LAN test or a build never substitutes for that gate. Browser desktop integration uses a different, documented authentication flow and must be validated separately.
 
 ## Map and flow
 
@@ -16,11 +16,11 @@ p2pRemote is an AGPL-3.0 derivative of TailRemoteX11/TailRemote. The Go↔Go pro
 
 ## Invariants
 
-- Never modify production MiroTalk configuration or the original TailRemote repository.
-- Room knowledge never authorizes access. The default private share URL contains a revocable Ed25519 invitation JWK in its fragment and pins the host. Anyone holding it is authorized. Keep invitation files 0600, rotate atomically, never log the URL or pass it in process arguments. Manual browser pairing remains optional. No media or native API before authenticated bootstrap.
-- Never trust ICE server credentials received from signaling. Host TURN is explicit `P2PREMOTE_TURN_*`; browser bootstrap TURN remains in memory.
+- Never modify production MiroTalk configuration or the upstream repository.
+- Room knowledge never authorizes access. The default private share URL contains a revocable Ed25519 invitation JWK in its fragment and pins the host. Anyone holding it is authorized. Keep invitation files 0600, rotate atomically, never log the URL or pass it in process arguments. Only the current invitation authorizes access. No media or native API before authenticated bootstrap.
+- Never trust ICE server credentials received from signaling. Host TURN is explicit `P2PREMOTE_TURN_*`; the browser uses STUN for bootstrap.
 - Native companion must bind only loopback, use its private local capability and keep inherited direct/VPN/updater routes unavailable in Pion mode. Never expose the local listener through a proxy.
-- Private state belongs outside the repository. Pion native settings and staging must stay separate from the installed TailRemote application; override inherited settings environment variables rather than appending duplicates. Never log keys/TURN secrets; raw path logs contain IPs and must be anonymized before publication.
+- Private state belongs outside the repository. Pion native settings and staging must stay separate from any upstream installation; override inherited settings environment variables rather than appending duplicates. Never log keys/TURN secrets; raw path logs contain IPs and must be anonymized before publication.
 - Bound frames/queues before allocation and preserve backpressure. Keep SCTP remainders in the prototype stream adapter. File transfers must not require whole-file buffering.
 - A peer owns its native media sessions. Close/revocation must cancel RPC and delete those sessions before host destruction. Never hold a session stats mutex across network writes or C callbacks. Guard C callback userdata lifetime across Go shutdown.
 - A loaded shared library must be replaced atomically, never truncated in place.

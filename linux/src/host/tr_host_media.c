@@ -1,7 +1,7 @@
 #include "tr_host_internal.h"
 #include "transfer_pacer.h"
 #include "capture/tr_cursor_hash.h"
-#ifdef TAILREMOTE_HAS_X11
+#ifdef P2PREMOTE_HAS_X11
 #include "capture/tr_capture_x11_virtual.h"
 #include "tr_x11_clipboard_watch.h"
 #endif
@@ -277,7 +277,7 @@ void tr_host_media_on_datachannel_open(tr_session_t *s, const char *label) {
         tr_transfer_monitor_clipboard(s->host->transfer, clipboard_event, s->host);
         const uint8_t msg[2] = { 0x10u, 0u };
         tailrtc_send_datachannel_binary(s->rtc, msg, sizeof(msg));
-#ifdef TAILREMOTE_HAS_X11
+#ifdef P2PREMOTE_HAS_X11
         if (tr_capture_is_x11()) {
             static const uint8_t fetch_clipboard[] = { 0x12u, 0x01u, 0x00u, 0x00u, 0x00u, 0x00u };
             tailrtc_send_datachannel_binary(s->rtc, fetch_clipboard, sizeof(fetch_clipboard));
@@ -443,7 +443,7 @@ void tr_host_start_audio(tr_session_t *s) {
     if (s->audio) tr_audio_start(s->audio);
 }
 
-#ifdef TAILREMOTE_HAS_X11
+#ifdef P2PREMOTE_HAS_X11
 bool tr_host_has_connected_x11_viewer(void *userdata) {
     tr_host_t *host = (tr_host_t *)userdata;
     if (!host) return false;
@@ -573,7 +573,7 @@ void tr_host_teardown_session_resources(tr_session_t *s) {
     s->x11_vdisp_clipboard_watch = NULL;
     s->x11_vdisp_watch_id[0] = '\0';
     pthread_mutex_unlock(&s->media_mu);
-#ifdef TAILREMOTE_HAS_X11
+#ifdef P2PREMOTE_HAS_X11
     if (vclip) tr_x11_clipboard_watch_stop(vclip);
 #else
     (void)vclip;
