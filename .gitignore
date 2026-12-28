@@ -9,3 +9,9 @@ dist/
 tailrtc/.deps/
 linux/build/
 linux/build-*/
+
+# p2pRemote local identity, test evidence and builds
+*.key
+*.pem
+poc/bin/
+poc/evidence/
