@@ -72,6 +72,16 @@ def main() -> int:
                 "width": 1200, "height": 800, "deviceScaleFactor": 1, "mobile": False,
                 "screenWidth": 1920, "screenHeight": 1080,
             }, session_id=session)
+            cdp.call("Page.addScriptToEvaluateOnNewDocument", {"source": """
+              const nativeSetTimeout = window.setTimeout;
+              window.setTimeout = (callback, delay, ...args) => {
+                if (delay === 30000 && document.querySelector('#startupStatus')?.hidden === false &&
+                    !window.expireViewerStartup) {
+                  window.expireViewerStartup = () => callback(...args);
+                }
+                return nativeSetTimeout(callback, delay, ...args);
+              };
+            """}, session_id=session)
             cdp.call("Page.navigate", {"url": origin + "/p2p/auth.js"}, session_id=session)
             wait_for(cdp, session, "document.readyState === 'complete'")
             identity = cdp.evaluate(
@@ -103,18 +113,31 @@ def main() -> int:
                 cdp.call("Page.navigate", {"url": url}, session_id=session)
                 wait_for(cdp, session, f"location.href === {json.dumps(url)} && document.readyState === 'complete' && !!window.p2pReady")
                 assert cdp.evaluate("p2pReady.then(api => Boolean(api))", session) == (fragment == params)
+                if fragment == params:
+                    wait_for(cdp, session, "document.querySelector('#startupStatus')?.getClientRects().length")
+                    assert cdp.evaluate("document.querySelector('#startupMessage').textContent.trim()", session) == "Connecting to the host…"
                 assert cdp.evaluate(
                     """(() => {
                       const screen = document.querySelector('#screen');
                       const visible = el => el.getClientRects().length && getComputedStyle(el).opacity !== '0' && getComputedStyle(el).visibility === 'visible';
                       return visible(screen) && !document.querySelector('input, form') &&
                         ![...document.body.querySelectorAll('*')].some(el =>
-                          !el.closest('#stage') && el.id !== 'viewer' && visible(el));
+                          !el.closest('#stage, #startupStatus') && el.id !== 'viewer' && visible(el));
                     })()""", session
                 ), "Viewer exposed additional controls"
+                if fragment != params:
+                    assert cdp.evaluate("document.querySelector('#startupStatus').hidden", session)
                 if fragment == params:
                     wait_for(cdp, session, "Boolean(document.querySelector('#screen').onplaying)")
+                    cdp.evaluate("window.expireViewerStartup()", session)
+                    assert cdp.evaluate(
+                        """document.querySelector('#startupProgress').hidden &&
+                          !document.querySelector('#startupRetry').hidden &&
+                          document.querySelector('#startupMessage').textContent.includes('try again')""", session
+                    ), "A slow connection must show a retry action"
+
                     cdp.evaluate("document.querySelector('#screen').dispatchEvent(new Event('playing'))", session)
+                    assert cdp.evaluate("document.querySelector('#startupStatus').hidden", session)
                     assert cdp.evaluate(
                         """['full', 'displayButton', 'sound'].every(id =>
                           document.getElementById(id).getClientRects().length > 0)""", session

@@ -11,7 +11,7 @@
     <link rel="manifest" href="./viewer.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="apple-touch-icon" href="./icon-180.png" />
-    <link rel="stylesheet" href="./style.css?v=desktop-7" />
+    <link rel="stylesheet" href="./style.css?v=desktop-9" />
     <link rel="modulepreload" href="./app.js" />
     <link rel="modulepreload" href="./api.js" />
     <link rel="modulepreload" href="./codec.js" />
@@ -33,7 +33,7 @@
     <link rel="modulepreload" href="./transfer-clipboard.js" />
     <link rel="modulepreload" href="./transfer-queue.js" />
     <link rel="modulepreload" href="./zoom.js" />
-    <script type="module" src="./app.js?v=desktop-8"></script>
+    <script type="module" src="./app.js?v=desktop-9"></script>
   </head>
   <body class="view-mode">
     <main id="viewer" class="booting">
@@ -51,6 +51,11 @@
             />
           </svg>
         </div>
+      </div>
+      <div id="startupStatus" hidden>
+        <p id="startupMessage" role="status"></p>
+        <progress id="startupProgress" aria-label="Connection in progress"></progress>
+        <button id="startupRetry" type="button" hidden>Retry</button>
       </div>
       <textarea
         id="softKeyboard"

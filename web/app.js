@@ -67,6 +67,21 @@ function startViewer() {
   const stage = $('stage');
   const toolbar = $('toolbar');
   const panel = $('panel');
+  const startup = $('startupStatus');
+  const startupMessage = $('startupMessage');
+  const startupProgress = $('startupProgress');
+  const startupRetry = $('startupRetry');
+  let startupTimedOut = false;
+  startupMessage.textContent = 'Connecting to the host…';
+  startup.hidden = false;
+  startupRetry.onclick = () => location.reload();
+  const startupTimer = setTimeout(() => {
+    startupTimedOut = true;
+    startupMessage.textContent = 'Connection is taking longer than expected. Check the link or try again.';
+    startupProgress.hidden = true;
+    startupRetry.hidden = false;
+  }, 30000);
+
   let host, display, prefs, input, panels, transfer, displaySwitcher, session, overlay;
   let hideTimer;
   let viewerHz = 60;
@@ -326,6 +341,7 @@ function startViewer() {
       const status = await api('/api/status');
       if (!isSelectionCurrent(generation)) return;
       host = status;
+      if (!startup.hidden && !startupTimedOut) startupMessage.textContent = 'Waiting for the desktop…';
       if (overlay.completedUpdateVersion && status.update?.current !== overlay.completedUpdateVersion) {
         overlay.clearCompletedUpdateVersion();
       }
@@ -355,6 +371,8 @@ function startViewer() {
     } catch (error) {
       if (!isSelectionCurrent(generation)) return;
       if (error.status === 401 || error.authRequired) {
+        clearTimeout(startupTimer);
+        startup.hidden = true;
         return;
       }
       const isPrereq = error.message === t('conn.needScreenPerm') || error.message === t('conn.displayGone');
@@ -507,6 +525,8 @@ function startViewer() {
     onFirstFrame: () => {
       if (!hasPlayedFirstFrame) {
         hasPlayedFirstFrame = true;
+        clearTimeout(startupTimer);
+        startup.hidden = true;
         const tools = $('viewerTools');
         tools.inert = false;
         tools.hidden = false;
