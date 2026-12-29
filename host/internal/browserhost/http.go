@@ -149,7 +149,12 @@ func (p *peer) serveHTTP(raw datachannel.ReadWriteCloserDeadliner) {
 	}
 	w := &wire{raw: raw, ctx: ctx, cancel: cancel, body: make(chan []byte, 2), credit: make(chan struct{}, 1), bodyDone: make(chan struct{})}
 	go w.read()
-	if uri.Path == "/api/update/install" || uri.Path == "/api/direct" {
+	tileSession, tiles := strings.CutSuffix(strings.TrimPrefix(uri.Path, "/api/sessions/"), "/tiles")
+	p.mu.Lock()
+	ownsTileSession := p.sessions[tileSession]
+	p.mu.Unlock()
+	if uri.Path == "/api/update/install" || uri.Path == "/api/direct" ||
+		(tiles && strings.HasPrefix(uri.Path, "/api/sessions/") && !ownsTileSession) {
 		_ = w.send(0, []byte(`{"status":403,"headers":{"Content-Type":["application/json"]}}`))
 		_ = w.send(1, []byte(`{"error":"operation unavailable in p2pRemote"}`))
 		_ = w.send(2, nil)

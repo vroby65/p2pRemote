@@ -30,7 +30,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential cmake pkg-config \
-            libssl-dev libpam0g-dev libsystemd-dev libei-dev libwayland-dev wayland-protocols \
+            libssl-dev zlib1g-dev libpam0g-dev libsystemd-dev libei-dev libwayland-dev wayland-protocols \
             libpipewire-0.3-dev libx11-dev libxext-dev libxfixes-dev libxdamage-dev libxrandr-dev \
             libxtst-dev libxss-dev libva-dev libdrm-dev libgbm-dev libx264-dev libopenh264-7 \
             libxkbcommon0 python3-gi gir1.2-gtk-3.0 gir1.2-xapp-1.0 xclip xvfb xauth xfwm4 xterm dbus-x11 thunar

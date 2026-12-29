@@ -46,3 +46,8 @@ After removing unsupported platforms and the obsolete C transport, local AMD64 c
 ## Invitation-only viewer
 
 Headless Chrome checked the desktop surface with a synthetic invitation and no reachable host. Missing, incomplete and malformed invitations did not start the viewer. A Go regression test checks that an entry in an old authorization file cannot restore a revoked invitation. These checks do not establish live video or WAN connectivity.
+
+
+## Lossless desktop tiles
+
+On AMD64, the native test verified that the initial batch contains all tiles, an unchanged frame leaves the revision unchanged, and a one-pixel change sends only its tile. A live test used an isolated 1280 × 720 Xvfb desktop, an isolated Chrome profile and MiroTalk signaling. Chrome rendered the tile overlay with exact RGB values before and after modifying a small area. This test covered X11 shared-memory capture on the local machine. Wayland, a connection from another device and performance over the Internet were not measured.

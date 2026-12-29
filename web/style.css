@@ -138,7 +138,7 @@ body.view-mode {
 #stage.desktopView::-webkit-scrollbar-track,
 #stage.desktopView::-webkit-scrollbar-corner { background: #18181b; }
 #desktopExtent { pointer-events: none; }
-#screen {
+#screen, #desktopTiles {
   position: absolute;
   left: 0;
   top: 0;
@@ -149,7 +149,10 @@ body.view-mode {
   pointer-events: none;
   display: block;
 }
-#screen.kb-pan {
+#desktopTiles[hidden] {
+  display: none;
+}
+#screen.kb-pan, #desktopTiles.kb-pan {
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 #connection {

@@ -342,6 +342,9 @@ void tr_host_handle_offer(tr_host_t *host, tailhttp_conn_t *conn, const tailhttp
     for (size_t i = 0; i < ip_count; ++i) {
         snprintf(s->host_ips[i], sizeof(s->host_ips[i]), "%s", host_ips[i]);
     }
+#ifdef P2PREMOTE_PION
+    s->desktop_tiles_enabled = !is_direct_req && tr_jv_bool(tr_jv_get(body, "desktopTiles"), false);
+#endif
     s->direct = is_direct_req;
     s->fps = fps;
     s->max_bitrate_bps = max_bps;

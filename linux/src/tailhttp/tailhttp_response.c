@@ -140,6 +140,7 @@ static const char *status_text(int status) {
     case 103: return "Early Hints";
     case 200: return "OK";
     case 201: return "Created";
+    case 202: return "Accepted";
     case 204: return "No Content";
     case 302: return "Found";
     case 304: return "Not Modified";

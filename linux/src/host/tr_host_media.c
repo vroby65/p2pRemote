@@ -74,6 +74,10 @@ static void on_capture_frame(const tr_frame_t *frame, void *userdata) {
         return;
     }
     if (frame->has_cursor_shape) tr_host_media_cursor_shape(s, frame->cursor_shape);
+#ifdef P2PREMOTE_PION
+    if (s->desktop_tiles_enabled)
+        tr_desktop_tiles_update(&s->desktop_tiles, frame, tr_host_now_ms());
+#endif
     bool congested = false;
     bool bitrate_updated = false;
     if (atomic_exchange_explicit(&s->pending_bitrate_dirty, false, memory_order_acquire)) {
@@ -601,6 +605,9 @@ void tr_host_teardown_session_resources(tr_session_t *s) {
         s->enc = NULL;
     }
     pthread_mutex_unlock(&s->media_mu);
+#ifdef P2PREMOTE_PION
+    free(s->desktop_tiles.pixels);
+#endif
     pthread_cond_destroy(&s->capture_idle);
     pthread_mutex_destroy(&s->media_mu);
     free(s);

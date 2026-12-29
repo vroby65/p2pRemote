@@ -5,6 +5,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef P2PREMOTE_PION
+#include <zlib.h>
+#endif
 
 #define TR_VDISP_CREATE_LEASE_MS      30000ULL
 
@@ -114,6 +117,51 @@ static void drain_inactive_capture(tr_session_t *s, tr_capture_t *cap) {
     pthread_mutex_unlock(&s->media_mu);
 }
 
+#ifdef P2PREMOTE_PION
+static void send_desktop_tiles(tr_host_t *host, tailhttp_conn_t *conn, const tailhttp_req_t *req,
+                               const char *sid, const char *owner) {
+    char value[16];
+    char *end = NULL;
+    unsigned long since = 0;
+    if (tailhttp_query_param(req, "since", value, sizeof(value))) {
+        since = strtoul(value, &end, 10);
+        if (!value[0] || *end || since > UINT32_MAX) {
+            tailhttp_send_error(conn, 400, "Invalid tile revision", NULL, false);
+            return;
+        }
+    }
+
+    pthread_mutex_lock(&host->mu);
+    tr_session_t *session = find_session_locked(host, sid, owner);
+    if (!session || !session->desktop_tiles_enabled) {
+        pthread_mutex_unlock(&host->mu);
+        tailhttp_send_error(conn, 404, "Desktop tiles unavailable", NULL, false);
+        return;
+    }
+    pthread_mutex_lock(&session->media_mu);
+    pthread_mutex_unlock(&host->mu);
+    const tr_desktop_tiles_t *tiles = &session->desktop_tiles;
+    bool ready = tiles->width && tiles->source == session->cap && tr_host_now_ms() - tiles->changed_ms >= 250;
+    size_t size = 0;
+    uint8_t *batch = ready ? tr_desktop_tiles_batch(tiles, (uint32_t)since, &size) : NULL;
+    pthread_mutex_unlock(&session->media_mu);
+
+    if (!batch) {
+        tailhttp_send_bytes(conn, ready ? 204 : 202, NULL, NULL, 0, "Cache-Control: no-store\r\n");
+        return;
+    }
+    uLongf compressed_size = compressBound(size);
+    uint8_t *compressed = malloc(compressed_size);
+    int status = compressed ? compress2(compressed, &compressed_size, batch, size, Z_BEST_SPEED) : Z_MEM_ERROR;
+    free(batch);
+    if (status == Z_OK)
+        tailhttp_send_bytes(conn, 200, "application/octet-stream", compressed, compressed_size, "Cache-Control: no-store\r\n");
+    else
+        tailhttp_send_error(conn, 500, "Could not compress desktop tiles", NULL, false);
+    free(compressed);
+}
+#endif
+
 void tr_host_handle_session_routes(tr_host_t *host, tailhttp_conn_t *conn,
                                    const tailhttp_req_t *req, bool is_direct_req) {
     /* Path: /api/sessions/<id>[/stats|/audio|/stream|/display] */
@@ -136,6 +184,17 @@ void tr_host_handle_session_routes(tr_host_t *host, tailhttp_conn_t *conn,
 
     char owner[64];
     tr_host_get_caller_ip(host, req, is_direct_req, owner, sizeof(owner));
+
+#ifdef P2PREMOTE_PION
+    if (strcmp(req->method, "GET") == 0 && strcmp(sub, "/tiles") == 0) {
+        if (!tr_host_is_local_request(host, req, is_direct_req)) {
+            tailhttp_send_error(conn, 403, "Local access required", NULL, false);
+            return;
+        }
+        send_desktop_tiles(host, conn, req, sid, owner);
+        return;
+    }
+#endif
 
     if (strcmp(req->method, "DELETE") == 0 && sub[0] == '\0') {
         bool need_wake = false;

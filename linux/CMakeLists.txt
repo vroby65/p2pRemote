@@ -33,6 +33,7 @@ set_target_properties(tailrtc PROPERTIES
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client)
 pkg_check_modules(DRM REQUIRED libdrm)
+find_package(ZLIB REQUIRED)
 pkg_check_modules(WAYLAND_SERVER QUIET IMPORTED_TARGET wayland-server)
 pkg_check_modules(WAYLAND_PROTOCOLS REQUIRED wayland-protocols)
 pkg_get_variable(WAYLAND_PROTOCOLS_DIR wayland-protocols pkgdatadir)
@@ -151,6 +152,7 @@ set(TR_LINUX_SOURCES
   src/host/tr_host_display.c
   src/host/tr_host_peers.c
   src/host/focus/tr_host_focus.c
+  src/host/tr_desktop_tiles.c
   src/host/tr_host_media.c
   src/host/media/tr_host_startup.c
   src/host/tr_host_offer.c
@@ -267,6 +269,7 @@ target_link_options(p2premote PRIVATE
   $<$<AND:$<CONFIG:Release>,$<C_COMPILER_ID:GNU>>:-flto=auto>
 )
 target_link_libraries(p2premote PRIVATE
+  ZLIB::ZLIB
   tailrtc
   tailopus
   tailhttp
@@ -290,6 +293,11 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(test_desktop_tiles tests/test_desktop_tiles.c src/host/tr_desktop_tiles.c)
+  target_include_directories(test_desktop_tiles PRIVATE include src)
+  target_compile_options(test_desktop_tiles PRIVATE -UNDEBUG)
+  add_test(NAME test_desktop_tiles COMMAND test_desktop_tiles)
+
   add_executable(test_media_clock ../tests/media/media_clock_contract.c)
   target_include_directories(test_media_clock PRIVATE "${TR_SHARED_DIR}")
   target_compile_options(test_media_clock PRIVATE -Wall -Wextra -Werror)

@@ -6,6 +6,7 @@
 #include "tr_update.h"
 #include "tr_audio.h"
 #include "tr_capture.h"
+#include "tr_desktop_tiles.h"
 #include "capture/tr_portal_session.h"
 #include "tr_encoder.h"
 #include "tailhttp/tailhttp.h"
@@ -78,6 +79,10 @@ typedef struct tr_session {
     tr_x11_clipboard_watch_t *x11_vdisp_clipboard_watch;
     char x11_vdisp_watch_id[64];
 
+#ifdef P2PREMOTE_PION
+    bool desktop_tiles_enabled;
+    tr_desktop_tiles_t desktop_tiles;
+#endif
     pthread_mutex_t media_mu;
     pthread_cond_t capture_idle;
     unsigned captures_draining;

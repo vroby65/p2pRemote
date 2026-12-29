@@ -1,3 +1,4 @@
+import { startDesktopTiles } from './desktop-tiles.js';
 import { gatherIce } from './p2p/ice.js';
 import { codecName, createHevcFallbackTracker, createJitterBufferController, hasMain10HEVC, shouldPreferHdr, setViewerOffer, sortVideoCodecs, supportsEfficientHEVC } from './codec.js';
 import { api, getClientId } from './api.js';
@@ -155,6 +156,7 @@ export function initSession({
     session.id = null;
     session.stopInputRecovery?.();
     session.stopJb?.();
+    session.stopDesktopTiles?.();
     session.stopPresentationWatchdog?.();
     clearFirstFrameWatchdog(session, false);
     session.sendInput?.cancelPending?.();
@@ -597,6 +599,7 @@ export function initSession({
         fps: requestFps,
         audio: prefs.audio,
         showCursor: false,
+        desktopTiles: !prefs.dataSaver && typeof DecompressionStream === 'function' && typeof AbortSignal.any === 'function',
         clientId: getClientId(),
       };
       if (prefs.dataSaver) request.maxBitrateMbps = 3;
@@ -623,6 +626,7 @@ export function initSession({
       }
       await pc.setRemoteDescription({ type: 'answer', sdp: answer.sdp });
       if (generation !== version) return;
+      if (request.desktopTiles) session.stopDesktopTiles = startDesktopTiles(video, session.id);
       onSessionReady?.();
       $('sound').disabled = false;
       ensureVideoPlaying();

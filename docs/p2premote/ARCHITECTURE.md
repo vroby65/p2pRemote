@@ -53,6 +53,8 @@ Bootstrap uses `p2p-control`, ping every 5 seconds and timeout 15 seconds. Each 
 
 Media uses H264/H265 and Opus WebRTC tracks and existing input/mouse channels. Pion interceptors handle RTCP/NACK/PLI/FIR and TWCC/GCC. Some legacy statistics remain zero; performance and compatibility depend on drivers.
 
+The viewer may request lossless desktop tiles when creating a media session. For SDR RGB shared-memory capture up to 4096 × 2160, the host tracks changes in 128 × 128 tiles at the capture resolution. After the capture has been stable for 250 ms, the viewer fetches changed tiles by revision through the authenticated session endpoint. Each batch contains a little-endian width, height, revision and tile count followed by tile indices and packed RGB data, compressed with zlib. A canvas mirrors the video layout, with video visible during motion or when tiles are unavailable. Only the peer that created the session can request its tiles.
+
 ICE disconnected/failed/keepalive intervals are 5/20/2 seconds. The browser sends the signed offer or media offer when gathering completes, or after 4 seconds if candidates are available. Gathering has a 20-second deadline. The control channel has 30 seconds to open. Signaling reconnects after 3 seconds, browser peer retry after 2 seconds. An established transport survives signaling loss alone. Failed channels recreate the session; media is cleaned up on revocation or closure, before destroying the native host.
 
 The viewer has no status panel. Missing or invalid invitations leave the viewer blank.
