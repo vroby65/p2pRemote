@@ -37,7 +37,7 @@ The Linux dialog needs Python 3, GTK3 and XApp (`python3-gi`, `gir1.2-gtk-3.0`, 
 
 APIs/files use reliable encrypted DataChannels; input/clipboard retain the original channels, video H264/H265 and Opus audio use WebRTC tracks. The initial SDP is JWS EdDSA signed and verified before transport access. Media SDP is then exchanged only through authenticated API requests. The C companion listens on `127.0.0.1:7446` only, with a private local capability; never expose it through a proxy.
 
-The browser shows only the desktop. Without a valid invitation, the page stays blank. Keepalive runs every 5 seconds with a 15-second timeout and automatic reconnection. Interrupted files do not resume automatically. Signaling loss alone does not close a working DataChannel.
+The toolbar appears when the desktop starts and hides after a few seconds. Use **Show controls** to reopen the toolbar or pin it to keep it visible. Without a valid invitation, the page stays blank. Keepalive runs every 5 seconds with a 15-second timeout and automatic reconnection. Interrupted files do not resume automatically. Signaling loss alone does not close a working DataChannel.
 
 For supported SDR captures in shared memory, the viewer uses lossless RGB tiles to sharpen stationary text. The first update contains the whole desktop at its capture resolution. Later updates contain only changed 128 × 128 tiles. The video remains visible during motion, in Data Saver mode, and when the host cannot provide RGB tiles. The browser still fits the desktop to its available space.
 

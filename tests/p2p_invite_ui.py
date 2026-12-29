@@ -68,6 +68,10 @@ def main() -> int:
         cdp.on_event(diagnostics.handle_event)
         target, session = open_cdp_target(cdp)
         try:
+            cdp.call("Emulation.setDeviceMetricsOverride", {
+                "width": 1200, "height": 800, "deviceScaleFactor": 1, "mobile": False,
+                "screenWidth": 1920, "screenHeight": 1080,
+            }, session_id=session)
             cdp.call("Page.navigate", {"url": origin + "/p2p/auth.js"}, session_id=session)
             wait_for(cdp, session, "document.readyState === 'complete'")
             identity = cdp.evaluate(
@@ -108,6 +112,18 @@ def main() -> int:
                           !el.closest('#stage') && el.id !== 'viewer' && visible(el));
                     })()""", session
                 ), "Viewer exposed additional controls"
+                if fragment == params:
+                    wait_for(cdp, session, "Boolean(document.querySelector('#screen').onplaying)")
+                    cdp.evaluate("document.querySelector('#screen').dispatchEvent(new Event('playing'))", session)
+                    assert cdp.evaluate(
+                        """['full', 'displayButton', 'sound'].every(id =>
+                          document.getElementById(id).getClientRects().length > 0)""", session
+                    ), "Desktop controls must be visible after playback starts"
+                    wait_for(cdp, session, "document.querySelector('#toolbar').classList.contains('collapsed')")
+                    assert cdp.evaluate(
+                        """(() => { document.querySelector('#revealBar').click();
+                           return !document.querySelector('#toolbar').classList.contains('collapsed'); })()""", session
+                    ), "Desktop controls could not be reopened"
             assert not diagnostics.page_errors, diagnostics.page_errors
         finally:
             cdp.call("Target.closeTarget", {"targetId": target})

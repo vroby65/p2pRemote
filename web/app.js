@@ -267,6 +267,7 @@ function startViewer() {
     btn.title = toolbarPinned ? t('toolbar.unpinTitle') : t('toolbar.pinTitle');
     if (toolbarPinned) {
       clearTimeout(hideTimer);
+      toolbar.inert = false;
       toolbar.classList.remove('collapsed');
       $('revealBar').classList.remove('visible');
     } else {
@@ -280,6 +281,7 @@ function startViewer() {
     restoreStageFocus($('pinBarButton'));
   };
   function reveal(delay = 2400) {
+    toolbar.inert = false;
     toolbar.classList.remove('collapsed');
     $('revealBar').classList.remove('visible');
     scheduleHide(delay);
@@ -287,6 +289,7 @@ function startViewer() {
   function collapse() {
     clearTimeout(hideTimer);
     if (!hasPlayedFirstFrame || toolbarPinned || panel.open || !$('connection').hidden) return;
+    toolbar.inert = true;
     toolbar.classList.add('collapsed');
     $('revealBar').classList.add('visible');
   }
@@ -504,6 +507,9 @@ function startViewer() {
     onFirstFrame: () => {
       if (!hasPlayedFirstFrame) {
         hasPlayedFirstFrame = true;
+        const tools = $('viewerTools');
+        tools.inert = false;
+        tools.hidden = false;
         initialHideUntil = performance.now() + 2800;
         reveal(2800);
       } else {

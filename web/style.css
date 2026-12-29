@@ -1941,4 +1941,4 @@ body.touch-mode #viewer:has(#mouseDock:not([hidden]):not(.dock-hidden)) #transfe
   }
 }
 
-#viewerTools { display: none !important; }
+#viewerTools[hidden] { display: none; }
