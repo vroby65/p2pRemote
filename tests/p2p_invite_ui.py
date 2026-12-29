@@ -119,11 +119,28 @@ def main() -> int:
                         """['full', 'displayButton', 'sound'].every(id =>
                           document.getElementById(id).getClientRects().length > 0)""", session
                     ), "Desktop controls must be visible after playback starts"
+                    cdp.evaluate("""(() => {
+                      const canvas = document.createElement('canvas');
+                      canvas.id = 'desktopTiles';
+                      canvas.style.transform = 'translate(0px, 0px)';
+                      document.querySelector('#screen').after(canvas);
+                    })()""", session)
                     wait_for(cdp, session, "document.querySelector('#toolbar').classList.contains('collapsed')")
-                    assert cdp.evaluate(
-                        """(() => { document.querySelector('#revealBar').click();
-                           return !document.querySelector('#toolbar').classList.contains('collapsed'); })()""", session
-                    ), "Desktop controls could not be reopened"
+                    assert cdp.evaluate("document.querySelector('#revealBar').textContent.trim() === 'Controls'", session)
+                    point = wait_for(cdp, session, """(() => {
+                      const button = document.querySelector('#revealBar');
+                      const rect = button.getBoundingClientRect();
+                      const x = rect.x + rect.width / 2;
+                      const y = rect.y + rect.height / 2;
+                      if (+getComputedStyle(button).opacity < 0.9 || rect.height < 30 ||
+                          !button.contains(document.elementFromPoint(x, y))) return false;
+                      return { x, y };
+                    })()""")
+                    for event in ("mousePressed", "mouseReleased"):
+                        cdp.call("Input.dispatchMouseEvent", {
+                            "type": event, "button": "left", "clickCount": 1, **point,
+                        }, session_id=session)
+                    wait_for(cdp, session, "!document.querySelector('#toolbar').classList.contains('collapsed')")
             assert not diagnostics.page_errors, diagnostics.page_errors
         finally:
             cdp.call("Target.closeTarget", {"targetId": target})
