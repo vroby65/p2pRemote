@@ -35,16 +35,16 @@ func TestInvitationAuthorizesLinkHolderAndRevokesOldLink(t *testing.T) {
 	}
 	u, _ := url.Parse(link)
 	fragment, _ := url.ParseQuery(u.Fragment)
-	if u.Query().Get("invite") != "" || u.Query().Get("v") != "0.2.1" || fragment.Get("invite") == "" || u.Path != "/project/" {
-		t.Fatal("credential must stay in the URL fragment")
+	if u.Query().Get("k") != "" || u.Path != "/project/" || fragment.Get("r") != "test" ||
+		fragment.Get("signal") != "https://signal.example" || !fragment.Has("stun") {
+		t.Fatal("compact invitation fields are missing or outside the fragment")
 	}
-	raw, err := base64.RawURLEncoding.DecodeString(fragment.Get("invite"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var jwk map[string]string
-	if json.Unmarshal(raw, &jwk) != nil || jwk["d"] == "" || jwk["crv"] != "Ed25519" {
-		t.Fatal("standard private invitation JWK missing")
+	raw, err := base64.RawURLEncoding.DecodeString(fragment.Get("k"))
+	if err != nil || len(raw) != 96 ||
+		string(raw[:32]) != string(h.Key.Public().(ed25519.PublicKey)) ||
+		string(raw[32:64]) != string(key.Key.(ed25519.PrivateKey).Seed()) ||
+		string(raw[64:]) != string(pub) {
+		t.Fatal("compact invitation did not preserve the current keys")
 	}
 	id := webauth.KeyID(pub)
 	accepted, err := h.Authorized(id)

@@ -33,6 +33,14 @@ Advanced commands: `start` runs in the foreground, `link` prints the private inv
 
 The Linux dialog needs Python 3, GTK3 and XApp (`python3-gi`, `gir1.2-gtk-3.0`, `gir1.2-xapp-1.0`); capture and codecs retain native project requirements. Run within the graphical user's session. The recipient's browser requires secure HTTPS, WebRTC and Web Crypto Ed25519. Service Workers are optional and are needed only for streamed downloads, together with browser download permission. One viewer connection is active per host.
 
+Use **Copy link** to share a private invitation or **Show QR code** to scan it on another device. New links use a shorter fragment with the same revocable credential. Older invitation links still work.
+
+## Copy files and folders
+
+Open **Files** in the browser toolbar. Choose **Downloads** or **Desktop** on the remote PC, then select files or drop files or folders into the panel. Drag a folder to preserve empty subfolders. Colliding filenames are renamed. Upload progress and cancellation are available in the transfer queue.
+
+For downloads, browse the visible files in the remote user's home directory. Use **Download** for files or **Download ZIP** for folders. Folder downloads stream a ZIP archive and preserve nested and empty folders. Hidden entries, symbolic links and special files are excluded. The browser manages download progress and cancellation.
+
 ## Transport and status
 
 APIs/files use reliable encrypted DataChannels; input/clipboard retain the original channels, video H264/H265 and Opus audio use WebRTC tracks. The initial SDP is JWS EdDSA signed and verified before transport access. Media SDP is then exchanged only through authenticated API requests. The C companion listens on `127.0.0.1:7446` only, with a private local capability; never expose it through a proxy.

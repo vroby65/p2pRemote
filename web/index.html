@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <script src="./p2p/loader.js?v=desktop-4"></script>
+    <script src="./p2p/loader.js?v=desktop-10"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="color-scheme" content="dark" />
@@ -11,7 +11,7 @@
     <link rel="manifest" href="./viewer.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="apple-touch-icon" href="./icon-180.png" />
-    <link rel="stylesheet" href="./style.css?v=desktop-9" />
+    <link rel="stylesheet" href="./style.css?v=desktop-10" />
     <link rel="modulepreload" href="./app.js" />
     <link rel="modulepreload" href="./api.js" />
     <link rel="modulepreload" href="./codec.js" />
@@ -25,7 +25,7 @@
     <link rel="modulepreload" href="./mobile-ui.js" />
     <link rel="modulepreload" href="./overlay.js?v=desktop-2" />
     <link rel="modulepreload" href="./panel-stream.js" />
-    <link rel="modulepreload" href="./panels.js?v=desktop-2" />
+    <link rel="modulepreload" href="./panels.js?v=desktop-10" />
     <link rel="modulepreload" href="./presentation-watchdog.js" />
     <link rel="modulepreload" href="./rtc-stats.js" />
     <link rel="modulepreload" href="./session.js?v=desktop-8" />
@@ -33,7 +33,7 @@
     <link rel="modulepreload" href="./transfer-clipboard.js" />
     <link rel="modulepreload" href="./transfer-queue.js" />
     <link rel="modulepreload" href="./zoom.js" />
-    <script type="module" src="./app.js?v=desktop-9"></script>
+    <script type="module" src="./app.js?v=desktop-10"></script>
   </head>
   <body class="view-mode">
     <main id="viewer" class="booting">
@@ -198,6 +198,7 @@
           </svg>
           <span class="btnLabel" data-i18n="toolbar.stream">Stream</span>
         </button>
+        <button id="filesButton" type="button" aria-haspopup="dialog" aria-expanded="false">Files</button>
         <button id="sound" aria-pressed="true">
           <svg class="icon icon-off" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M8 3.25 4.75 6H2.5v4h2.25L8 12.75V3.25Z" />

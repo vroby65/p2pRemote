@@ -1,3 +1,4 @@
+#include "MiniQr.h"
 #include "cli/tr_cli.h"
 #include "tr_capture.h"
 #include "tr_encoder.h"
@@ -697,8 +698,30 @@ static int cmd_panel(int argc, char **argv) {
     return tr_panel_run(&cfg);
 }
 
+#ifdef P2PREMOTE_PION
+static int print_invitation_qr(void) {
+    uint8_t input[MINIQR_MAX_DATA_LEN + 1], qr[MINIQR_BUF_LEN];
+    size_t length = fread(input, 1, sizeof(input), stdin);
+    if (!length || ferror(stdin) || length > MINIQR_MAX_DATA_LEN || !miniqr_encode(input, length, qr))
+        return 1;
+    int side = miniqr_getSize(qr);
+    int pixels = (side + 8) * 5;
+    printf("P5\n%d %d\n255\n", pixels, pixels);
+    for (int y = 0; y < pixels; ++y) {
+        for (int x = 0; x < pixels; ++x) {
+            int row = y / 5 - 4, column = x / 5 - 4;
+            bool dark = row >= 0 && row < side && column >= 0 && column < side &&
+                        miniqr_getModule(qr, column, row);
+            putchar(dark ? 0 : 255);
+        }
+    }
+    return fflush(stdout) == EOF;
+}
+#endif
+
 int main(int argc, char **argv) {
 #ifdef P2PREMOTE_PION
+    if (argc == 2 && strcmp(argv[1], "invitation-qr") == 0) return print_invitation_qr();
     if (argc < 2 || (strcmp(argv[1], "up") != 0 &&
         strcmp(argv[1], "--version") != 0 && strcmp(argv[1], "-v") != 0 &&
         strcmp(argv[1], "--help") != 0 && strcmp(argv[1], "-h") != 0)) {

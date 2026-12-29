@@ -1,3 +1,4 @@
+import { renderFilesPanel } from './files-panel.js';
 import { displayURL } from './p2p/routes.js';
 import { api } from './api.js';
 import { displayModeControls, getDisplayModeVersion, resolveOfferMaxSize, viewerMatchTarget, windowsDisplayModes } from './display-mode.js';
@@ -45,6 +46,7 @@ export function installPanels({
   getSwapCtrlCmd,
   setSwapCtrlCmd,
   getCurrent,
+  sendFiles,
   save,
   streamMode,
   selectDisplay,
@@ -436,6 +438,11 @@ export function installPanels({
       renderModeControls(latestHost);
     }
   }
+  const filesButton = $('filesButton');
+  filesButton.onclick = () => {
+    if (openPanel('Files', filesButton, 'files')) renderFilesPanel(content, sendFiles);
+  };
+
   $('displayButton').onclick = () => openDisplayPanel($('displayButton'));
 
   function updateLiveStream(payload, onSuccess) {

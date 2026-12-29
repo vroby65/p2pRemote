@@ -1,21 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0
 import { gatherIce } from './ice.js';
-import { decode, keyID, nonce, sign, verify } from './auth.js?v=0.2.1';
+import { keyID, nonce, sign, verify } from './auth.js?v=0.2.1';
 import { request, uploadRequest } from './transport.js?v=0.2.1';
-import { invitationIdentity } from './invitation.js?v=0.2.1';
+import { readShareInvitation } from './invitation.js?v=desktop-10';
 import { Signaling } from './socket.js?v=desktop-2';
 const rootURL = new URL('../', import.meta.url);
 export async function init() {
   const params = new URLSearchParams(location.hash.slice(1));
-  if (!isSecureContext || !['signal', 'room', 'host', 'invite'].every(key => params.get(key))) return null;
-  let keys, hostPublic;
+  if (!isSecureContext) return null;
+  let invitation;
   try {
-    hostPublic = decode(params.get('host'));
-    if (hostPublic.length !== 32) return null;
-    keys = await invitationIdentity(params.get('invite'));
+    invitation = await readShareInvitation(params);
   } catch {
     return null;
   }
+  const { keys, hostPublic, room, signal: signalURL, stun } = invitation;
   let connection = null;
   const waiting = new Set();
   const downloads = new Map();
@@ -34,23 +33,25 @@ export async function init() {
     iceServers: [],
     async fetch(path, options = {}) { return request(await getConnection(options.signal), path, options); },
     uploadRequest() { return uploadRequest((...args) => api.fetch(...args)); },
-    async download(token) {
-      if (!await downloadSupport) throw new Error('Streaming download is unavailable in this browser.');
-      const id = nonce();
-      const url = new URL('api/files/download', rootURL);
-      url.searchParams.set('token', token);
-      url.searchParams.set('p2pclient', pageToken);
-      url.searchParams.set('p2pdownload', id);
-      return new Promise((resolve, reject) => {
-        const frame = document.createElement('iframe');
-        frame.hidden = true;
-        frame.src = url.href;
-        const timer = setTimeout(() => finishDownload(id, new Error('Remote download did not start')), 30000);
-        downloads.set(id, { frame, resolve, reject, timer });
-        document.body.append(frame);
-      });
-    },
+    download(token) { return downloadFile('token', token); },
+    downloadPath(path) { return downloadFile('path', path); },
   };
+  async function downloadFile(key, value) {
+    if (!await downloadSupport) throw new Error('Streaming download is unavailable in this browser.');
+    const id = nonce();
+    const url = new URL('api/files/download', rootURL);
+    url.searchParams.set(key, value);
+    url.searchParams.set('p2pclient', pageToken);
+    url.searchParams.set('p2pdownload', id);
+    return new Promise((resolve, reject) => {
+      const frame = document.createElement('iframe');
+      frame.hidden = true;
+      frame.src = url.href;
+      const timer = setTimeout(() => finishDownload(id, new Error('Remote download did not start')), 30000);
+      downloads.set(id, { frame, resolve, reject, timer });
+      document.body.append(frame);
+    });
+  }
   window.p2pRemote = api;
   function finishDownload(id, error) {
     const item = downloads.get(id);
@@ -92,10 +93,9 @@ export async function init() {
     const hostID = await keyID(hostPublic);
     const publicBytes = new Uint8Array(await crypto.subtle.exportKey('raw', keys.publicKey));
     const ownID = await keyID(publicBytes);
-    const room = params.get('room');
     let signaling, active, stopped = false, retryTimer, candidate = 0;
     const peers = new Set();
-    const ice = () => params.get('stun') ? [{ urls: params.get('stun') }] : [];
+    const ice = () => stun ? [{ urls: stun }] : [];
     const lost = session => {
       if (active !== session) return;
       active = null;
@@ -151,7 +151,7 @@ export async function init() {
     function connect() {
       if (stopped) return;
       peers.clear();
-      signaling = new Signaling(params.get('signal'), room, async (name, value) => {
+      signaling = new Signaling(signalURL, room, async (name, value) => {
         if (name === 'addPeer') { peers.add(value.peer_id); tryPeer(); }
         else if (name === 'removePeer') peers.delete(value.peer_id);
         else if (name === 'sessionDescription' && active && value.peer_id === active.peerID && value.session_description?.p2pRemote) {

@@ -37,11 +37,13 @@ The companion `p2premote-native` loads `libpion-tailrtc.so`. The C ABI is retain
 
 Browser bootstrap uses compact EdDSA/Ed25519 JWS with Web Crypto and Go JOSE. The Go-to-Go prototype separately uses mutual TLS 1.3. No custom cryptography is introduced.
 
-The default private share link includes the host public key pin and a revocable Ed25519 invitation JWK in the URL fragment. Possession of that invitation authorizes desktop control. The host stores the private key in `invitation.json` with mode 0600. The viewer imports it as non-exportable and signs the full SDP. Never expose the link or key to signaling, logs or process arguments. Old browser approvals are ignored.
+The default private share link includes the host public key pin and a revocable Ed25519 invitation key in the URL fragment. Possession of that invitation authorizes desktop control. The host stores the private key in `invitation.json` with mode 0600. The viewer imports it as non-exportable and signs the full SDP. Never expose the link or key to signaling, logs or process arguments. Old browser approvals are ignored.
 
 The offer includes version, type, room, sender, audience, random nonce, timestamp, SDP and DTLS fingerprints. The host checks authorization, signature, context, freshness and replay before creating a PeerConnection. The signed answer is bound to the offer nonce and verified against the host pin. The second media PeerConnection is negotiated through the authenticated API.
 
 `typ=p2pRemote-sdp+jws`, `kid=base64url(SHA256(pubkey))`; time window ±120 seconds, nonce 32 bytes, SDP maximum 256 KiB. Replay cache is bounded to 256 entries. Clocks must be synchronized.
+
+Compact fragments use `k` for the concatenated 32-byte host public key, 32-byte invitation seed and 32-byte invitation public key, and `r` for the room. Standard signaling and STUN values are omitted. The viewer also accepts the previous JWK-based fragment. QR codes are rendered locally from the complete invitation.
 
 Authorization is rechecked on API requests and keepalive. Rotation revokes the previous invitation and closes associated media sessions. Only one viewer is active per host; an authorized viewer has the graphical user's remote-control privileges.
 
@@ -50,6 +52,8 @@ Authorization is rechecked on API requests and keepalive. Rotation revokes the p
 ICE attempts host/srflx/prflx candidates and relay only when explicitly configured. STUN discovers mappings; ICE keeps them open. Direct connectivity is not guaranteed. MiroTalk carries signaling metadata, not media or file content. Its advertised ICE credentials are ignored. TURN relays encrypted traffic and observes relay metadata.
 
 Bootstrap uses `p2p-control`, ping every 5 seconds and timeout 15 seconds. Each HTTP request uses an ordered reliable `p2p-http` channel (maximum eight concurrent); JSON metadata ≤64 KiB, chunks ≤16 KiB, upload/download credits and explicit completion. Bodies are streamed without whole-file buffering, with a declared 1 TiB bound and two-minute inactivity timeout. Only `/api/` GET/POST/DELETE are forwarded. Authentication, cookie and hop-by-hop headers are excluded; the gateway inserts its private loopback capability. Interrupted transfers must restart.
+
+The authenticated file browser lists visible regular files and directories under the host user’s home. Downloads use the existing streaming DataChannel and browser service worker. Folders stream as ZIP archives. Home-relative paths are resolved inside an OS file root, and directory archives skip hidden entries, links and special files.
 
 Media uses H264/H265 and Opus WebRTC tracks and existing input/mouse channels. Pion interceptors handle RTCP/NACK/PLI/FIR and TWCC/GCC. Some legacy statistics remain zero; performance and compatibility depend on drivers.
 

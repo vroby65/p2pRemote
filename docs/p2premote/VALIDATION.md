@@ -51,3 +51,7 @@ Headless Chrome checked the desktop surface with a synthetic invitation and no r
 ## Lossless desktop tiles
 
 On AMD64, the native test verified that the initial batch contains all tiles, an unchanged frame leaves the revision unchanged, and a one-pixel change sends only its tile. A live test used an isolated 1280 × 720 Xvfb desktop, an isolated Chrome profile and MiroTalk signaling. Chrome rendered the tile overlay with exact RGB values before and after modifying a small area. This test covered X11 shared-memory capture on the local machine. Wayland, a connection from another device and performance over the Internet were not measured.
+
+## Files panel and compact invitations
+
+A local test with an isolated Chrome profile and X11 desktop opened a 197-character compact invitation, generated its QR image, uploaded a nested folder through the Files panel, and downloaded a ZIP through the browser with the original file contents and empty subfolder intact. The test host used a separate port and profile. Go tests also cover zero-byte files, restricted paths and interrupted ZIP reads. Existing invitation parsing remains covered by JavaScript tests.

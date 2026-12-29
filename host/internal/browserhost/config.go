@@ -15,6 +15,9 @@ import (
 	"time"
 )
 
+const DefaultSignal = "https://mirotalk.vroby.freeddns.org"
+const DefaultSTUN = "stun:stun.l.google.com:19302"
+
 type Config struct {
 	Signal    string `json:"signal"`
 	Room      string `json:"room"`

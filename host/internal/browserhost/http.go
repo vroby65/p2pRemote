@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -180,7 +181,16 @@ func (p *peer) serveHTTP(raw datachannel.ReadWriteCloserDeadliner) {
 		req.Header.Set(name, value)
 	}
 	req.Header.Set("X-p2pRemote-Local", p.host.LocalKey)
-	response, err := p.host.client.Do(req)
+	var response *http.Response
+	query := uri.Query()
+	browse := uri.Path == "/api/files/browse"
+	fromHome := uri.Path == "/api/files/download" && query.Has("path")
+	if meta.Method == http.MethodGet && (browse || fromHome) {
+		home, _ := os.UserHomeDir()
+		response = homeFiles(ctx, home, query.Get("path"), browse)
+	} else {
+		response, err = p.host.client.Do(req)
+	}
 	if err != nil {
 		_ = w.send(0, []byte(`{"status":502,"headers":{"Content-Type":["application/json"]}}`))
 		_ = w.send(1, []byte(`{"error":"native host unavailable"}`))

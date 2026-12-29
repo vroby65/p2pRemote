@@ -6,9 +6,9 @@ import { installDisplaySwitcher } from './display-switcher.js';
 import { applyDomI18n, t } from './i18n.js';
 import { createZoom, createDesktopView } from './zoom.js';
 import { installInput } from './input.js';
-import { installTransfer } from './transfer.js?v=0.2.1';
+import { installTransfer } from './transfer.js?v=desktop-10';
 import { installMobileUI } from './mobile-ui.js';
-import { installPanels } from './panels.js?v=desktop-2';
+import { installPanels } from './panels.js?v=desktop-10';
 import { $, initOverlay } from './overlay.js?v=desktop-2';
 import { initSession } from './session.js?v=desktop-8';
 
@@ -648,6 +648,7 @@ function startViewer() {
     getSwapCtrlCmd,
     setSwapCtrlCmd,
     getCurrent,
+    sendFiles: transfer.sendFiles,
     save,
     streamMode,
     selectDisplay,

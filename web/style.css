@@ -1808,3 +1808,23 @@ body.touch-mode #viewer:has(#mouseDock:not([hidden]):not(.dock-hidden)) #transfe
 }
 
 #viewerTools[hidden] { display: none; }
+
+
+.filesPanel section {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.filesPanel select { margin-left: 4px; }
+.filesPanel .fileEntries {
+  max-height: 36vh;
+  overflow: auto;
+}
+.filesPanel .fileActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}

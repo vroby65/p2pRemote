@@ -639,6 +639,12 @@ export function installTransfer({ stage, zoom, getCurrent, getDisplay, getHostNa
   });
 
   return {
+    async sendFiles(files, destination) {
+      const session = getCurrent();
+      const { items, topLevelNames } = await collectDroppedItems([], files);
+      if (!session?.id || getCurrent() !== session || !items.length) throw new Error('Remote session unavailable');
+      enqueueDropJob(items, topLevelNames, destination);
+    },
     showToast: (text, opts) =>
       showTransferToast(text, typeof opts === 'number' ? { autoHideMs: opts } : (opts || {})),
     hideToast: hideTransferToast,

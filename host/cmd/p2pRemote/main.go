@@ -48,7 +48,7 @@ func main() {
 		if *room == "" {
 			*room = "p2premote-" + webauth.Nonce()[:22]
 		}
-		config := browserhost.Config{Signal: *signal, Room: *room, ViewerURL: *viewer, STUN: "stun:stun.l.google.com:19302"}
+		config := browserhost.Config{Signal: *signal, Room: *room, ViewerURL: *viewer, STUN: browserhost.DefaultSTUN}
 		if err = config.Validate(); err != nil {
 			log.Fatal(err)
 		}

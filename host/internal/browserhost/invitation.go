@@ -76,15 +76,21 @@ func (h *Host) ShareLink() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	raw, err := json.Marshal(key)
-	if err != nil {
-		return "", err
-	}
+	credentials := make([]byte, 0, 3*ed25519.PublicKeySize)
+	credentials = append(credentials, h.Key.Public().(ed25519.PublicKey)...)
+	credentials = append(credentials, key.Key.(ed25519.PrivateKey).Seed()...)
+	credentials = append(credentials, key.Public().Key.(ed25519.PublicKey)...)
 	u, err := url.Parse(h.Config.ViewerURL)
 	if err != nil {
 		return "", err
 	}
-	fragment := url.Values{"signal": {h.Config.Signal}, "room": {h.Config.Room}, "host": {base64.RawURLEncoding.EncodeToString(h.Key.Public().(ed25519.PublicKey))}, "stun": {h.Config.STUN}, "invite": {base64.RawURLEncoding.EncodeToString(raw)}}
+	fragment := url.Values{"k": {base64.RawURLEncoding.EncodeToString(credentials)}, "r": {h.Config.Room}}
+	if h.Config.Signal != DefaultSignal {
+		fragment.Set("signal", h.Config.Signal)
+	}
+	if h.Config.STUN != DefaultSTUN {
+		fragment.Set("stun", h.Config.STUN)
+	}
 	u.Fragment = ""
 	u.RawFragment = ""
 	query := u.Query()
