@@ -140,10 +140,13 @@ static void send_desktop_tiles(tr_host_t *host, tailhttp_conn_t *conn, const tai
     }
     pthread_mutex_lock(&session->media_mu);
     pthread_mutex_unlock(&host->mu);
-    const tr_desktop_tiles_t *tiles = &session->desktop_tiles;
-    bool ready = tiles->width && tiles->source == session->cap && tr_host_now_ms() - tiles->changed_ms >= 250;
+    tr_desktop_tiles_t *tiles = &session->desktop_tiles;
+    uint64_t now_ms = tr_host_now_ms();
+    bool independent = tailhttp_query_param(req, "motion", value, sizeof(value)) && strcmp(value, "1") == 0;
+    bool ready = tiles->width && tiles->source == session->cap &&
+                 (independent || now_ms - tiles->changed_ms >= 250);
     size_t size = 0;
-    uint8_t *batch = ready ? tr_desktop_tiles_batch(tiles, (uint32_t)since, &size) : NULL;
+    uint8_t *batch = ready ? tr_desktop_tiles_batch(tiles, (uint32_t)since, &size, independent, now_ms) : NULL;
     pthread_mutex_unlock(&session->media_mu);
 
     if (!batch) {

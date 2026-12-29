@@ -1,4 +1,4 @@
-import { startDesktopTiles } from './desktop-tiles.js';
+import { startDesktopTiles } from './desktop-tiles.js?v=desktop-8';
 import { gatherIce } from './p2p/ice.js';
 import { codecName, createHevcFallbackTracker, createJitterBufferController, hasMain10HEVC, shouldPreferHdr, setViewerOffer, sortVideoCodecs, supportsEfficientHEVC } from './codec.js';
 import { api, getClientId } from './api.js';

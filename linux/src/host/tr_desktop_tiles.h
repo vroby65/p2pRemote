@@ -14,10 +14,13 @@ typedef struct {
     uint32_t width, height, revision;
     uint32_t revisions[TR_DESKTOP_MAX_TILES];
     uint64_t changed_ms;
+    uint64_t tile_changed_ms[TR_DESKTOP_MAX_TILES];
+    bool settled[TR_DESKTOP_MAX_TILES];
     bool swap_red_blue;
 } tr_desktop_tiles_t;
 
 void tr_desktop_tiles_update(tr_desktop_tiles_t *tiles, const tr_frame_t *frame, uint64_t now_ms);
-uint8_t *tr_desktop_tiles_batch(const tr_desktop_tiles_t *tiles, uint32_t since, size_t *size);
+uint8_t *tr_desktop_tiles_batch(tr_desktop_tiles_t *tiles, uint32_t since, size_t *size,
+                                 bool independent, uint64_t now_ms);
 
 #endif

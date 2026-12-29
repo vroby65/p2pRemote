@@ -43,7 +43,9 @@ export function paintTiles(canvas, context, bytes) {
   let offset = 16;
   let previous = -1;
   for (let i = 0; i < count; ++i) {
-    const index = view.getUint32(offset, true);
+    const record = view.getUint32(offset, true);
+    const moving = Boolean(record >>> 31);
+    const index = record & 0x7fffffff;
     if (index >= total || index <= previous) throw new Error('Invalid desktop tile index');
     previous = index;
     const x = (index % columns) * tileEdge;
@@ -51,15 +53,19 @@ export function paintTiles(canvas, context, bytes) {
     const w = Math.min(tileEdge, width - x);
     const h = Math.min(tileEdge, height - y);
     offset += 4;
-    tiles.push({ x, y, w, h, offset });
-    offset += w * h * 3;
+    tiles.push({ x, y, w, h, offset, moving });
+    if (!moving) offset += w * h * 3;
   }
   if (offset !== bytes.length) throw new Error('Invalid desktop tile length');
   if (resized) {
     canvas.width = width;
     canvas.height = height;
   }
-  for (const { x, y, w, h, offset } of tiles) {
+  for (const { x, y, w, h, offset, moving } of tiles) {
+    if (moving) {
+      context.clearRect(x, y, w, h);
+      continue;
+    }
     const image = context.createImageData(w, h);
     const rgba = image.data;
     let src = offset;
@@ -79,7 +85,7 @@ export function startDesktopTiles(video, sessionID) {
   canvas.id = 'desktopTiles';
   canvas.hidden = true;
   canvas.setAttribute('aria-hidden', 'true');
-  const context = canvas.getContext('2d', { alpha: false });
+  const context = canvas.getContext('2d');
   if (!context) return;
   const syncLayout = () => {
     canvas.style.cssText = video.style.cssText;
@@ -97,7 +103,7 @@ export function startDesktopTiles(video, sessionID) {
   async function poll() {
     try {
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]);
-      const response = await fetch(path + '?since=' + revision, { cache: 'no-store', signal });
+      const response = await fetch(path + '?motion=1&since=' + revision, { cache: 'no-store', signal });
       if ([403, 404].includes(response.status)) {
         await response.body?.cancel();
         stop();

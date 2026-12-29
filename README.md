@@ -39,7 +39,7 @@ APIs/files use reliable encrypted DataChannels; input/clipboard retain the origi
 
 The toolbar appears when the desktop starts and hides after a few seconds. Use **Controls** at the top center to reopen the toolbar or pin it to keep it visible. Without a valid invitation, the page stays blank. Keepalive runs every 5 seconds with a 15-second timeout and automatic reconnection. Interrupted files do not resume automatically. Signaling loss alone does not close a working DataChannel.
 
-For supported SDR captures in shared memory, the viewer uses lossless RGB tiles to sharpen stationary text. The first update contains the whole desktop at its capture resolution. Later updates contain only changed 128 × 128 tiles. The video remains visible during motion, in Data Saver mode, and when the host cannot provide RGB tiles. The browser still fits the desktop to its available space.
+For supported SDR captures in shared memory, the viewer updates each 128 × 128 tile independently. A tile that stays still for 750 ms is drawn with lossless RGB pixels at the capture resolution. Moving tiles show the video below until they settle. Unchanged tiles stay sharp without being resent. Data Saver mode and unsupported capture formats use the video stream. The browser still fits the desktop to its available space.
 
 ## Optional TURN
 

@@ -46,6 +46,8 @@ void tr_desktop_tiles_update(tr_desktop_tiles_t *tiles, const tr_frame_t *frame,
                     tiles->revisions[tile] = revision;
                     tiles->revision = revision;
                     tiles->changed_ms = now_ms;
+                    tiles->tile_changed_ms[tile] = now_ms;
+                    tiles->settled[tile] = false;
                 }
             }
         }
@@ -56,20 +58,33 @@ static void write_u32(uint8_t *out, uint32_t n) {
     for (unsigned i = 0; i < 4; ++i) out[i] = (uint8_t)(n >> (8 * i));
 }
 
-/* Header: width, height, revision, count. Each record: tile index and tightly packed RGB. */
-uint8_t *tr_desktop_tiles_batch(const tr_desktop_tiles_t *tiles, uint32_t since, size_t *size) {
+/* Header: width, height, revision, count.
+ * A record contains the tile index followed by RGB pixels. Bit 31 marks a
+ * moving tile with no pixel payload, so the browser can show the video there.
+ */
+uint8_t *tr_desktop_tiles_batch(tr_desktop_tiles_t *tiles, uint32_t since, size_t *size,
+                                 bool independent, uint64_t now_ms) {
     *size = 0;
     unsigned width = tiles->width, height = tiles->height;
-    if (!width || since == tiles->revision) return NULL;
+    if (!width) return NULL;
+    uint32_t next_revision = tiles->revision + 1;
     unsigned tile = 0, count = 0;
     size_t length = 16;
     for (unsigned y = 0; y < height; y += TR_DESKTOP_TILE_EDGE) {
         for (unsigned x = 0; x < width; x += TR_DESKTOP_TILE_EDGE, ++tile) {
+            if (independent && !tiles->settled[tile] && now_ms - tiles->tile_changed_ms[tile] >= 750) {
+                tiles->settled[tile] = true;
+                tiles->revisions[tile] = next_revision;
+                tiles->revision = next_revision;
+            }
             if (tiles->revisions[tile] <= since) continue;
-            length += 4 + 3 * smaller(width - x, TR_DESKTOP_TILE_EDGE) * smaller(height - y, TR_DESKTOP_TILE_EDGE);
+            length += 4;
+            if (!independent || tiles->settled[tile])
+                length += 3 * smaller(width - x, TR_DESKTOP_TILE_EDGE) * smaller(height - y, TR_DESKTOP_TILE_EDGE);
             ++count;
         }
     }
+    if (!count) return NULL;
     uint8_t *batch = malloc(length);
     if (!batch) return NULL;
     write_u32(batch, width);
@@ -82,8 +97,10 @@ uint8_t *tr_desktop_tiles_batch(const tr_desktop_tiles_t *tiles, uint32_t since,
     for (unsigned y = 0; y < height; y += TR_DESKTOP_TILE_EDGE) {
         for (unsigned x = 0; x < width; x += TR_DESKTOP_TILE_EDGE, ++tile) {
             if (tiles->revisions[tile] <= since) continue;
-            write_u32(out, tile);
+            bool moving = independent && !tiles->settled[tile];
+            write_u32(out, moving ? tile | UINT32_C(0x80000000) : tile);
             out += 4;
+            if (moving) continue;
             unsigned right = smaller(width, x + TR_DESKTOP_TILE_EDGE);
             unsigned bottom = smaller(height, y + TR_DESKTOP_TILE_EDGE);
             for (unsigned row = y; row < bottom; ++row) {
