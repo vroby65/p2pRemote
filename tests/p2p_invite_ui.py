@@ -164,6 +164,66 @@ def main() -> int:
                             "type": event, "button": "left", "clickCount": 1, **point,
                         }, session_id=session)
                     wait_for(cdp, session, "!document.querySelector('#toolbar').classList.contains('collapsed')")
+            cdp.evaluate(
+                """(async () => {
+                  const { renderFilesPanel } = await import('./files-panel.js');
+                  const content = document.createElement('div');
+                  document.body.append(content);
+                  const requests = [];
+                  window.fetch = async path => {
+                    requests.push(path);
+                    return Response.json([
+                      { name: 'Projects', directory: true },
+                      { name: 'test.txt', directory: false },
+                    ]);
+                  };
+                  const find = label => [...content.querySelectorAll('button')]
+                    .find(button => button.textContent === label);
+                  const click = label => find(label).click();
+                  renderFilesPanel(content, () => {});
+                  const check = (condition, message) => { if (!condition) throw new Error(message); };
+                  async function waitFor(condition) {
+                    for (let i = 0; i < 100; i++) {
+                      if (condition()) return;
+                      await new Promise(resolve => setTimeout(resolve, 10));
+                    }
+                    throw new Error(content.textContent);
+                  }
+                  check(!requests.length && !content.querySelector('.fileEntries'), 'Files fetched automatically');
+                  click('Save on remote PC: Downloads');
+                  await waitFor(() => find('Projects'));
+                  check(!content.textContent.includes('test.txt'), 'Destination picker showed a file');
+                  click('Projects');
+                  await waitFor(() => find('Save in this folder'));
+                  click('Save in this folder');
+                  check(content.querySelector('.dropZone').dataset.path === 'Projects', 'Wrong upload path');
+                  check(content.querySelector('.dropZone').dataset.dest === 'home', 'Wrong upload mode');
+                  click('Download from remote PC…');
+                  await waitFor(() => find('Save as…'));
+                  let saved;
+                  window.showSaveFilePicker = async ({ suggestedName }) => {
+                    check(suggestedName === 'test.txt', 'Wrong suggested name');
+                    return { createWritable: async () => new WritableStream({
+                      write(bytes) { saved = new TextDecoder().decode(bytes); },
+                    }) };
+                  };
+                  window.p2pRemote = { async fetch(path) {
+                    check(path === '/api/files/download?path=test.txt', 'Wrong download path');
+                    return new Response('file contents');
+                  } };
+                  click('Save as…');
+                  await waitFor(() => content.querySelector('[role=status]').textContent === 'File saved');
+                  check(saved === 'file contents', 'Download stream was not saved');
+                  check(content.querySelector('[role=status]').textContent === 'File saved', 'Missing success status');
+                  window.showSaveFilePicker = undefined;
+                  window.p2pRemote.downloadPath = async name => { saved = name; };
+                  click('Save ZIP…');
+                  await waitFor(() => saved === 'Projects');
+                  check(saved === 'Projects', 'Browser download fallback did not run');
+                  content.remove();
+                })()""",
+                session,
+            )
             assert not diagnostics.page_errors, diagnostics.page_errors
         finally:
             cdp.call("Target.closeTarget", {"targetId": target})

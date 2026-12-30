@@ -3,9 +3,11 @@ import importlib.util
 import os
 from pathlib import Path
 import time
+from unittest.mock import patch
 import gi
 gi.require_version('Gtk', '3.0')
-from gi.repository import Gtk, Gdk, GLib, Gio
+gi.require_version('XApp', '1.0')
+from gi.repository import Gtk, Gdk, GLib, Gio, XApp
 
 spec = importlib.util.spec_from_file_location('host_dialog', Path(__file__).parents[1] / 'desktop/p2premote-dialog.py')
 module = importlib.util.module_from_spec(spec)
@@ -44,6 +46,13 @@ service = Service()
 phase = 0
 failure = None
 started = time.monotonic()
+tray_icons = []
+set_icon_name = XApp.StatusIcon.set_icon_name
+
+
+def record_icon_name(icon, name):
+    tray_icons.append(name)
+    set_icon_name(icon, name)
 
 
 def check():
@@ -58,6 +67,10 @@ def check():
         entry = next(widget for widget in widgets if isinstance(widget, Gtk.Entry))
         buttons = {widget.get_label(): widget for widget in widgets if isinstance(widget, Gtk.Button)}
         if phase == 0 and entry.get_text().endswith('private-test-invitation') and buttons['Close'].get_sensitive():
+            assert 'Show QR code' not in buttons
+            assert window.get_icon() is not None, 'Window should use the p2pRemote icon'
+            icon_path = Path(tray_icons[-1])
+            assert icon_path.is_file() and icon_path.name == 'icon.svg', 'Tray should use the packaged icon'
             preview = os.environ.get('P2PREMOTE_DIALOG_PREVIEW')
             if preview:
                 width, height = window.get_size()
@@ -95,7 +108,8 @@ def check():
 
 
 GLib.timeout_add(50, check)
-module.run_dialog(service)
+with patch.object(XApp.StatusIcon, 'set_icon_name', record_icon_name):
+    module.run_dialog(service)
 if failure:
     raise failure
 assert phase == 5

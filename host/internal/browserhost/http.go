@@ -183,7 +183,7 @@ func (p *peer) serveHTTP(raw datachannel.ReadWriteCloserDeadliner) {
 	req.Header.Set("X-p2pRemote-Local", p.host.LocalKey)
 	var response *http.Response
 	query := uri.Query()
-	browse := uri.Path == "/api/files/browse"
+	browse := uri.Path == "/api/files/browse" || uri.Path == "/api/files/destinations"
 	fromHome := uri.Path == "/api/files/download" && query.Has("path")
 	if meta.Method == http.MethodGet && (browse || fromHome) {
 		home, _ := os.UserHomeDir()

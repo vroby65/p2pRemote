@@ -495,6 +495,19 @@ int tr_transfer_begin_upload(tr_transfer_t *t,
                                          http_status, err_out, err_cap)) {
             return -1;
         }
+    } else if (strcmp(dest, "home") == 0) {
+        const char *home = getenv("HOME");
+        char relative[PATH_MAX], requested[PATH_MAX];
+        if (!home || home[0] != '/' || !canonicalize_real_dir(home, root_dir, sizeof(root_dir)) ||
+            !raw_dest_path || !tailhttp_percent_decode(raw_dest_path, relative, sizeof(relative)) ||
+            !relative[0] || strpbrk(relative, "\\:")) goto invalid_home_folder;
+        if (strcmp(relative, ".") != 0) {
+            if (relative[0] == '/' || relative[0] == '.' || strstr(relative, "/.")) goto invalid_home_folder;
+            int length = snprintf(requested, sizeof(requested), "%s/%s", root_dir, relative);
+            if (length < 0 || (size_t)length >= sizeof(requested) ||
+                !canonicalize_real_dir(requested, root_dir, sizeof(root_dir)) ||
+                strcmp(requested, root_dir) != 0) goto invalid_home_folder;
+        }
     } else if (strcmp(dest, "desktop") == 0) {
         tr_transfer_resolve_user_dir("XDG_DESKTOP_DIR", "Desktop", root_dir, sizeof(root_dir));
     } else if (strcmp(dest, "clipboard") == 0) {
@@ -559,6 +572,11 @@ int tr_transfer_begin_upload(tr_transfer_t *t,
     snprintf(out->requested_leaf, sizeof(out->requested_leaf), "%s", final_leaf_req);
     snprintf(out->tid_clean, sizeof(out->tid_clean), "%s", tid_clean);
     return 0;
+
+invalid_home_folder:
+    if (http_status) *http_status = 400;
+    if (err_out) snprintf(err_out, err_cap, "Invalid destination folder.");
+    return -1;
 }
 
 void tr_transfer_abort_upload(tr_transfer_t *t, tr_upload_handle_t *h) {

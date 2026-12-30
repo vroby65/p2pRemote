@@ -311,6 +311,7 @@ void tr_host_handle_upload(tr_host_t *host, tailhttp_conn_t *conn, const tailhtt
         if (strcasecmp(dest_hdr, "desktop") == 0) dest = "desktop";
         else if (strcasecmp(dest_hdr, "clipboard") == 0) dest = "clipboard";
         else if (strcasecmp(dest_hdr, "folder") == 0) dest = "folder";
+        else if (strcasecmp(dest_hdr, "home") == 0) dest = "home";
     }
 
     tr_upload_handle_t uh;

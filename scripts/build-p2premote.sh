@@ -25,5 +25,5 @@ install -m755 "$root/scripts/install-user.sh" "$out/install.sh"
 cp "$root/LICENSE" "$root/README.md" "$root/THIRD_PARTY_LICENSES.md" "$out/"
 cp "$root/host/THIRD_PARTY_LICENSES.txt" "$out/GO_LICENSES.txt"
 printf '%s\n' "$revision" > "$out/SOURCE_REVISION"
-(cd "$out" && sha256sum p2pRemote p2premote-native libpion-tailrtc.so p2premote-dialog.py install.sh > SHA256SUMS)
+(cd "$out" && sha256sum p2pRemote p2premote-native libpion-tailrtc.so p2premote-dialog.py install.sh web/icon.svg web/icon-180.png > SHA256SUMS)
 tar -C "$root/dist" -czf "$root/dist/p2pRemote-linux-$arch.tar.gz" "p2pRemote-linux-$arch"

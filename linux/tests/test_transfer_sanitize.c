@@ -59,6 +59,29 @@ int main(void) {
     snprintf(sub_dir, sizeof(sub_dir), "%s/sub", dir);
     assert(rmdir(sub_dir) == 0);
 
+    assert(setenv("HOME", dir, 1) == 0);
+    char target[512], alias[512];
+    snprintf(target, sizeof(target), "%s/Shared files", dir);
+    snprintf(alias, sizeof(alias), "%s/alias", dir);
+    assert(mkdir(target, 0700) == 0);
+    assert(symlink(target, alias) == 0);
+    tr_upload_handle_t upload;
+    int status;
+    char error[128];
+    assert(tr_transfer_begin_upload(t, "sample.txt", "home", NULL, NULL, "Shared%20files",
+                                    false, &upload, &status, error, sizeof(error)) == 0);
+    assert(tr_transfer_finish_upload(t, &upload) == 0);
+    assert(strcmp(upload.target_dir, target) == 0);
+    assert(unlink(upload.full_path) == 0);
+    const char *rejected[] = { "../", "alias", "missing", ".hidden", "" };
+    for (size_t i = 0; i < sizeof(rejected) / sizeof(rejected[0]); ++i) {
+        assert(tr_transfer_begin_upload(t, "sample.txt", "home", NULL, NULL, rejected[i],
+                                        false, &upload, &status, error, sizeof(error)) != 0);
+        assert(status == 400);
+    }
+    assert(unlink(alias) == 0);
+    assert(rmdir(target) == 0);
+
     {
         tr_upload_handle_t h;
         int status = 0;

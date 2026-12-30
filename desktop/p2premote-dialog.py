@@ -68,7 +68,7 @@ def run_dialog(controller):
     import gi
     gi.require_version('Gtk', '3.0')
     gi.require_version('XApp', '1.0')
-    from gi.repository import Gtk, Gdk, GdkPixbuf, GLib, Gio, XApp
+    from gi.repository import Gtk, Gdk, GLib, Gio, XApp
 
     class Dialog(Gtk.Application):
         def __init__(self):
@@ -90,6 +90,11 @@ def run_dialog(controller):
         def build(self):
             self.window = Gtk.Window(title='p2pRemote')
             self.window.set_application(self)
+            app_dir = Path(__file__).resolve().parent
+            icon_path = app_dir / 'web' / 'icon.svg'
+            if not icon_path.is_file():
+                icon_path = app_dir.parent / 'web' / 'icon.svg'
+            self.window.set_icon_from_file(str(icon_path))
             self.window.set_default_size(620, 280)
             self.window.set_border_width(22)
             self.window.set_position(Gtk.WindowPosition.CENTER)
@@ -122,10 +127,8 @@ def run_dialog(controller):
             self.stop_button = Gtk.Button(label='Stop service')
             self.renew_button = Gtk.Button(label='New link')
             self.copy_button = Gtk.Button(label='Copy link')
-            self.qr_button = Gtk.Button(label='Show QR code')
-            self.qr_button.connect('clicked', self.show_qr)
             close_button = Gtk.Button(label='Close')
-            for button in (self.stop_button, self.renew_button, self.copy_button, self.qr_button, close_button):
+            for button in (self.stop_button, self.renew_button, self.copy_button, close_button):
                 buttons.add(button)
             close_button.connect('clicked', lambda _button: self.hide_window())
             self.copy_button.connect('clicked', self.copy_link)
@@ -133,7 +136,7 @@ def run_dialog(controller):
                 controller.renew, 'Revoking the previous link…'))
             self.stop_button.connect('clicked', lambda _button: self.operation(
                 controller.stop, 'Stopping the service…', stop=True))
-            for button in (self.stop_button, self.renew_button, self.copy_button, self.qr_button):
+            for button in (self.stop_button, self.renew_button, self.copy_button):
                 button.set_sensitive(False)
             source = Gtk.LinkButton.new_with_label('https://github.com/vroby65/p2pRemote', 'Source code (AGPL-3.0)')
             source.set_halign(Gtk.Align.START)
@@ -148,7 +151,7 @@ def run_dialog(controller):
             self.menu.append(self.stop_item)
             self.menu.show_all()
             self.icon = XApp.StatusIcon.new_with_name('p2pRemote')
-            self.icon.set_icon_name('preferences-desktop-remote-desktop')
+            self.icon.set_icon_name(str(icon_path))
             self.icon.set_tooltip_text('p2pRemote')
             self.icon.set_primary_menu(self.menu)
             self.icon.set_secondary_menu(self.menu)
@@ -174,29 +177,8 @@ def run_dialog(controller):
             clipboard.store()
             self.status.set_text('Link copied. Share it only with someone you trust.')
 
-        def show_qr(self, _button):
-            native = Path(__file__).resolve().with_name('p2premote-native')
-            try:
-                result = subprocess.run([native, 'invitation-qr'], input=self.entry.get_text().encode(),
-                                        capture_output=True, check=True, timeout=3)
-                loader = GdkPixbuf.PixbufLoader.new_with_type('pnm')
-                loader.write(result.stdout)
-                loader.close()
-            except (OSError, subprocess.SubprocessError, GLib.Error):
-                self.status.set_text('Could not generate a QR code. Use Copy link.')
-                return
-            dialog = Gtk.Dialog(title='Private invitation', transient_for=self.window, modal=True)
-            dialog.add_button('Close', Gtk.ResponseType.CLOSE)
-            content = dialog.get_content_area()
-            content.set_border_width(12)
-            content.add(Gtk.Image.new_from_pixbuf(loader.get_pixbuf()))
-            content.add(Gtk.Label(label='Scan with a trusted device. Anyone with this invitation can control this PC.'))
-            dialog.show_all()
-            dialog.run()
-            dialog.destroy()
-
         def set_controls(self, enabled):
-            for button in (self.stop_button, self.renew_button, self.copy_button, self.qr_button):
+            for button in (self.stop_button, self.renew_button, self.copy_button):
                 button.set_sensitive(enabled)
             self.stop_item.set_sensitive(enabled)
             self.icon.set_visible(True)

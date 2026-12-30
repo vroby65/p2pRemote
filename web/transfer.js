@@ -542,7 +542,11 @@ export function installTransfer({ stage, zoom, getCurrent, getDisplay, getHostNa
       .map((item) => (typeof item.webkitGetAsEntry === 'function' ? item.webkitGetAsEntry() : null))
       .filter(Boolean);
     const fallbackFiles = Array.from(e.dataTransfer?.files || []);
-    const zone = e.target?.closest?.('.dropZone');
+    const zone = e.target?.closest?.('.dropZone')?.dataset;
+    let destination = zone?.dest || 'downloads';
+    let jobOpts = destination === 'home'
+      ? { destPath: zone.path, targetLabel: zone.label }
+      : {};
     const dropX = e.clientX;
     const dropY = e.clientY;
     const dropInteractionSeq = stageInteractionSeq;
@@ -591,8 +595,6 @@ export function installTransfer({ stage, zoom, getCurrent, getDisplay, getHostNa
       return;
     }
 
-    let destination = zone?.dataset.dest || 'downloads';
-    let jobOpts = {};
     const resolvedTarget = zone ? null : freshTarget;
     if (!zone && resolvedTarget) {
       if (resolvedTarget.kind === 'folder' && resolvedTarget.path) {
@@ -639,11 +641,11 @@ export function installTransfer({ stage, zoom, getCurrent, getDisplay, getHostNa
   });
 
   return {
-    async sendFiles(files, destination) {
+    async sendFiles(files, destination, jobOpts) {
       const session = getCurrent();
       const { items, topLevelNames } = await collectDroppedItems([], files);
       if (!session?.id || getCurrent() !== session || !items.length) throw new Error('Remote session unavailable');
-      enqueueDropJob(items, topLevelNames, destination);
+      enqueueDropJob(items, topLevelNames, destination, jobOpts);
     },
     showToast: (text, opts) =>
       showTransferToast(text, typeof opts === 'number' ? { autoHideMs: opts } : (opts || {})),

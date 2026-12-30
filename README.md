@@ -31,15 +31,15 @@ Private state lives in `~/.config/p2pRemote/`: host identity, `config.json`, `in
 
 Advanced commands: `start` runs in the foreground, `link` prints the private invitation, `renew-link` rotates it. Service logs never print the private link. Place `-config-dir DIR` before the subcommand. To configure another signaling server/static hosting, use `init -signal https://mirotalk.example.org -viewer https://viewer.example.org/project/` on a new profile.
 
-The Linux dialog needs Python 3, GTK3 and XApp (`python3-gi`, `gir1.2-gtk-3.0`, `gir1.2-xapp-1.0`); capture and codecs retain native project requirements. Run within the graphical user's session. The recipient's browser requires secure HTTPS, WebRTC and Web Crypto Ed25519. Service Workers are optional and are needed only for streamed downloads, together with browser download permission. One viewer connection is active per host.
+The Linux dialog needs Python 3, GTK3 and XApp (`python3-gi`, `gir1.2-gtk-3.0`, `gir1.2-xapp-1.0`); capture and codecs retain native project requirements. Run within the graphical user's session. The recipient's browser requires secure HTTPS, WebRTC and Web Crypto Ed25519. The browser download fallback requires a Service Worker and permission to download. One viewer connection is active per host.
 
-Use **Copy link** to share a private invitation or **Show QR code** to scan it on another device. New links use a shorter fragment with the same revocable credential. Older invitation links still work.
+Use **Copy link** to share a private invitation. Older invitation links still work.
 
 ## Copy files and folders
 
-Open **Files** in the browser toolbar. Choose **Downloads** or **Desktop** on the remote PC, then select files or drop files or folders into the panel. Drag a folder to preserve empty subfolders. Colliding filenames are renamed. Upload progress and cancellation are available in the transfer queue.
+Open **Files** in the browser toolbar. **Save on remote PC** lets you choose **Downloads**, **Desktop** or a visible folder in the remote user's home directory. Then select files or drop files or folders into the panel. Drag a folder to preserve empty subfolders. Colliding filenames are renamed. Upload progress and cancellation are available in the transfer queue.
 
-For downloads, browse the visible files in the remote user's home directory. Use **Download** for files or **Download ZIP** for folders. Folder downloads stream a ZIP archive and preserve nested and empty folders. Hidden entries, symbolic links and special files are excluded. The browser manages download progress and cancellation.
+**Download from remote PC** opens the remote home directory. Select **Save as** for a file or **Save ZIP** for a folder. Browsers with a save picker let you choose the local folder and filename. Other browsers use their usual download settings. Folder downloads preserve nested and empty folders in a streamed ZIP archive. The browser only lists visible directories and regular files.
 
 ## Transport and status
 

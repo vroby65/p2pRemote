@@ -69,7 +69,7 @@ function sendUploadXhr({ file, isDir = false, name = '', relPath, destination, d
     if (relPath) xhr.setRequestHeader('X-Relative-Path', encodeURIComponent(relPath));
     if (transferId) xhr.setRequestHeader('X-Transfer-Id', transferId);
     xhr.setRequestHeader('X-Destination', destination);
-    if (destination === 'folder' && destPath) {
+    if (destPath) {
       xhr.setRequestHeader('X-Destination-Path', encodeURIComponent(destPath));
     }
     xhr.upload.onprogress = (e) => {
@@ -171,14 +171,14 @@ export function createTransferQueue(showTransferToast, commitDroppedFiles) {
   }
 
   function destinationBadgeLabel(job) {
-    if (job.destination === 'folder' && job.targetLabel) return job.targetLabel;
+    if (job.targetLabel) return job.targetLabel;
     if (job.destination === 'desktop') return t('drop.desktop.title');
     if (job.destination === 'clipboard') return job.autoPaste?.appLabel || t('drop.clipboard.title');
     return t('drop.downloads.title');
   }
 
   function destinationDoneLabel(job) {
-    if (job.destination === 'folder' && job.targetLabel) return t('transfer.savedToFolder', { name: job.targetLabel });
+    if (job.targetLabel) return t('transfer.savedToFolder', { name: job.targetLabel });
     if (job.destination === 'desktop') return t('transfer.savedToDesktop');
     if (job.destination === 'clipboard') return t('transfer.copiedToClipboard');
     return t('transfer.savedToDownloads');
@@ -213,7 +213,7 @@ export function createTransferQueue(showTransferToast, commitDroppedFiles) {
 
   function toastDoneMessage(job) {
     const summary = jobSummaryName(job);
-    if (job.destination === 'folder' && job.targetLabel) {
+    if (job.targetLabel) {
       return t('transfer.toastSavedFolder', { name: job.targetLabel, summary });
     }
     if (job.destination === 'desktop') return t('transfer.toastSavedDesktop', { summary });

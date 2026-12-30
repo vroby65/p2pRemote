@@ -62,7 +62,7 @@ Type=Application
 Name=p2pRemote
 Comment=Share this PC with a private link
 Exec=$HOME/.local/bin/p2pRemote
-Icon=preferences-desktop-remote-desktop
+Icon=$base/current/web/icon.svg
 Terminal=false
 Categories=Network;RemoteAccess;
 EOF
